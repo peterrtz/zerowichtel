@@ -79,7 +79,8 @@
   // Fotos liegen in der Datenbank und damit auch in jeder Sicherung.
   "album": { "enabled": true, "round_mb": 60, "person_photos": 20 },
 
-  // Hinter einem Reverse Proxy: Header mit der echten Client-IP (sonst null).
-  // Nur setzen, wenn der Proxy den Header garantiert überschreibt (Caddy tut das).
+  // Hinter einem Reverse Proxy: Header mit der echten Client-IP (sonst null). Es zählt der letzte Eintrag –
+  // den setzt der eigene Proxy, egal ob er den Header überschreibt (Caddy ab 2.5) oder anhängt (nginx mit
+  // $proxy_add_x_forwarded_for). Steht vor dem Proxy ein weiterer (CDN), teilen sich alle ein Limit.
   "client_ip_header": null
 }

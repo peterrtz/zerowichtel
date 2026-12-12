@@ -12,6 +12,7 @@
   --berry: #b3263e;
   --berry-soft: #f6dfe3;
   --gold: #b8862b;
+  --gold-ink: #8f6414; /* Gold als Schrift: 4,7:1 auf --surface-2, 5,3:1 auf Weiß */
   --ok: #2e6b45;
   --ok-soft: #e1efe5;
   --warn: #8a5a00;
@@ -41,6 +42,7 @@
   --berry: #ef6b80;
   --berry-soft: #3a1d23;
   --gold: #d9ae5a;
+  --gold-ink: #d9ae5a;
   --ok: #8fd1a6;
   --ok-soft: #1c3325;
   --warn: #f0c56a;
@@ -64,6 +66,7 @@
     --berry: #ef6b80;
     --berry-soft: #3a1d23;
     --gold: #d9ae5a;
+    --gold-ink: #d9ae5a;
     --ok: #8fd1a6;
     --ok-soft: #1c3325;
     --warn: #f0c56a;
@@ -652,7 +655,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
 .countdown .hint { margin: 2px 0 0; }
 .advent { display: flex; gap: 12px; align-items: flex-start; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
 .advent p { margin: 0; }
-.advent-door { flex: none; width: 36px; height: 40px; display: grid; place-items: center; border: 2px solid var(--gold); border-radius: 6px; color: var(--gold); font-weight: 700; }
+.advent-door { flex: none; width: 36px; height: 40px; display: grid; place-items: center; border: 2px solid var(--gold); border-radius: 6px; color: var(--gold-ink); font-weight: 700; }
 .countdown-actions { margin-top: 10px; }
 .snow-toggle[aria-pressed="true"] { background: var(--surface-2); }
 canvas.snow { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 30; }
