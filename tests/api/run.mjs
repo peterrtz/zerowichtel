@@ -318,6 +318,14 @@ test('Rate-Limit: Einlösen begrenzt, IP nicht gespeichert', async () => {
   ok(!JSON.stringify(e.sql('SELECT * FROM rate_limits')).includes('203.0.113'), 'IP darf nicht gespeichert werden');
 });
 
+test('Rate-Limit: vom Client vorangestellte X-Forwarded-For-Einträge zählen nicht', async () => {
+  // Der Proxy hängt die echte Adresse hinten an; davor steht, was der Client selbst schickt.
+  const e = await Env.make({ rateLimits: { claim: [3, 3600] } });
+  for (let i = 0; i < 3; i++) eq(401, await e.status('POST', '/invite/claim', {}, null, `198.51.100.${i}, 203.0.113.20`));
+  eq(429, await e.status('POST', '/invite/claim', {}, null, '198.51.100.99, 203.0.113.20'), 'gefälschter erster Eintrag umgeht das Limit nicht');
+  eq(401, await e.status('POST', '/invite/claim', {}, null, '203.0.113.20, 203.0.113.21'), 'zählt nach der letzten Adresse');
+});
+
 test('Unbekannter Endpunkt und Fehlerformat', async () => {
   const e = await Env.make();
   const [s, d] = await e.call('GET', '/gibtsnicht');

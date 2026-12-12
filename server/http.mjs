@@ -32,6 +32,20 @@ const TYPES = {
 };
 const NO_CACHE = new Set(['/index.html', '/sw.js']); // immer neu prüfen, damit Updates sofort ankommen
 
+/**
+ * Client-IP für das Rate-Limit. Mit client_ip_header zählt der LETZTE Eintrag: Den setzt der eigene
+ * Reverse Proxy (Caddy ersetzt den Header, nginx mit $proxy_add_x_forwarded_for hängt an). Alles davor
+ * kann der Client selbst mitschicken – der erste Eintrag wäre frei wählbar und hebelte das Rate-Limit aus.
+ * Leerer oder fehlender Header: Adresse der Verbindung.
+ * @param {string} remote  req.socket.remoteAddress
+ * @param {unknown} hdr    Wert des konfigurierten Headers (mehrere gleichnamige Header fügt Node mit ", " zusammen)
+ */
+export function clientIp(remote, hdr) {
+  if (typeof hdr !== 'string') return remote;
+  const last = hdr.split(',').at(-1).trim();
+  return last !== '' ? last : remote;
+}
+
 /** Liest public/ einmalig ein (inkl. gzip-Variante für Text). Versteckte Dateien außer .well-known bleiben draußen. */
 export function loadStatic(dir, prefix = '') {
   const files = new Map();
@@ -97,9 +111,8 @@ export function createServer({ getApp, files, setTestNow = null }) {
       if (e instanceof HttpError) return reply(e.status, { error: e.code, message: e.message });
       throw e;
     }
-    let ip = req.socket.remoteAddress ?? '';
     const hdr = config.client_ip_header ? req.headers[String(config.client_ip_header).toLowerCase()] : null;
-    if (typeof hdr === 'string' && hdr !== '') ip = hdr.split(',')[0].trim();
+    const ip = clientIp(req.socket.remoteAddress ?? '', hdr);
     const auth = typeof req.headers['x-zw-auth'] === 'string' ? req.headers['x-zw-auth'] : null;
     if (setTestNow && req.headers['x-zw-test-now']) setTestNow(Number(req.headers['x-zw-test-now']));
     const { status, data } = await app.handle({ method: req.method, path, body, auth, ip });
