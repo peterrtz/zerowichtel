@@ -77,7 +77,7 @@ server {
         proxy_pass http://127.0.0.1:8080;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto https;
-        proxy_set_header X-Forwarded-For $remote_addr;   # überschreiben, nicht anhängen
+        proxy_set_header X-Forwarded-For $remote_addr;   # überschreiben (Anhängen wäre ab 2.14.1 auch sicher)
     }
 }
 ```

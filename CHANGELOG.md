@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.14.1 – 2026-12-12
+
+Kein neues Datenbankschema. Sicherheitsupdate (Härtung).
+
+- **Rate-Limit hinter einem Reverse Proxy:** Mit `client_ip_header` zählt jetzt der **letzte** Eintrag von `X-Forwarded-For` als Client-IP, nicht mehr der erste. Den ersten Eintrag kann der Client selbst mitschicken; hängt ein Proxy die echte Adresse nur an (statt den Header zu ersetzen), ließen sich damit alle Ratenbegrenzungen umgehen (Einladung einlösen, Wiederherstellung, Rundenanlage ohne Code). Mit den dokumentierten Einrichtungen – Caddy ab 2.5 (ersetzt den Header) und der nginx-Vorlage (`$remote_addr`) – war das nicht ausnutzbar; der Fix schützt auch bei anhängenden Proxys. Unit- und API-Regressionstest.
+- **Barrierefreiheit:** Die Zahl des Adventstürchens (nur vom 1. bis 24. Dezember sichtbar) hatte im hellen Design zu wenig Kontrast (3,2:1); jetzt dunkleres Gold für Schrift (mind. 4,7:1). Aufgefallen im Browser-Test, der erst im Dezember das Türchen zeigt.
+- Hinweis: Steht vor dem Reverse Proxy ein weiterer (z. B. ein CDN mit `trusted_proxies`), ist der letzte Eintrag dessen Adresse – dann teilen sich alle ein Limit (früheres Bremsen, keine Umgehung).
+
 ## 2.14.0 – 2026-11-24
 
 Neues Datenbankschema 14 (nur hinzugefügt: Tabelle `announcements`, drei Spalten in `rounds`, Spalte `questions.deleted`). Teilnahmedaten bleiben unverändert.
