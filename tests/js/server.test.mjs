@@ -10,6 +10,7 @@ import { date } from '../../server/mail/texts.mjs';
 import { normalizeConfig } from '../../server/config.mjs';
 import { FLOAT, parseBody } from '../../server/validate.mjs';
 import { normalizeCode } from '../../server/codes.mjs';
+import { clientIp } from '../../server/http.mjs';
 
 test('TOTP: Testvektoren aus RFC 6238 (SHA1)', () => {
   const secret = base32Encode(Buffer.from('12345678901234567890'));
@@ -147,4 +148,14 @@ test('JSON-Lesen wie PHP json_decode(…, true, 16)', () => {
   assert.doesNotThrow(() => p(`${'['.repeat(15)}${']'.repeat(15)}`));
   assert.throws(() => p('{"\\ud800":1}'), /Ungültiges JSON/);
   assert.throws(() => parseBody(Buffer.from([0x7b, 0x7d, 0xff])), /Ungültiges JSON/);
+});
+
+test('Client-IP: letzter Eintrag des Proxy-Headers, sonst die Verbindung', () => {
+  assert.equal(clientIp('172.18.0.2', '203.0.113.7'), '203.0.113.7', 'Caddy ersetzt den Header');
+  assert.equal(clientIp('172.18.0.2', '6.6.6.6, 203.0.113.7'), '203.0.113.7', 'vom Client vorangestellt: zählt nicht');
+  assert.equal(clientIp('172.18.0.2', '6.6.6.6,2001:db8::1'), '2001:db8::1', 'ohne Leerzeichen, IPv6');
+  assert.equal(clientIp('172.18.0.2', '203.0.113.7, '), '172.18.0.2', 'leerer letzter Eintrag: Verbindung');
+  assert.equal(clientIp('172.18.0.2', ''), '172.18.0.2', 'leerer Header');
+  assert.equal(clientIp('172.18.0.2', undefined), '172.18.0.2', 'kein Header');
+  assert.equal(clientIp('172.18.0.2', ['a', 'b']), '172.18.0.2', 'kein String');
 });
