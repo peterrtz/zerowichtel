@@ -6,9 +6,10 @@
 // 1. Service Worker: Cache-Version aus Versionsnummer und Inhalts-Prüfsumme
 // 2. index.html: Subresource-Integrity (sha384) für Stylesheet und Einstiegsskript
 // 3. RELEASE.json: SHA-256 jeder ausgelieferten Datei (zum Nachprüfen einer Installation)
-// 4. dist/zerowichtel-<version>.zip: installierbares Paket ohne Tests und Entwicklungsdateien
+// 4. dist/zerowichtel-<version>.zip: installierbares Paket ohne Tests und Entwicklungsdateien; aus demselben Stand immer
+//    Byte für Byte gleich (Datum aus dem CHANGELOG, feste Reihenfolge und Rechte), damit die Prüfsumme vergleichbar ist
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, rmSync, existsSync, cpSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, rmSync, existsSync, cpSync, chmodSync, utimesSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -67,7 +68,9 @@ const serverFiles = {};
 for (const dir of ['server']) {
   for (const p of walk(join(STAGE, dir)).sort()) serverFiles[relative(STAGE, p).split('\\').join('/')] = sha('sha256', readFileSync(p));
 }
-const release = { name: 'ZeroWichtel', version, date: new Date().toISOString().slice(0, 10), public: files, server: serverFiles };
+const heading = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8').split('\n').find((l) => l.startsWith(`## ${version} `));
+const date = /\d{4}-\d{2}-\d{2}/.exec(heading ?? '')?.[0] ?? new Date().toISOString().slice(0, 10);
+const release = { name: 'ZeroWichtel', version, date, public: files, server: serverFiles };
 const releaseJson = JSON.stringify(release, null, 2) + '\n';
 writeFileSync(join(STAGE, 'RELEASE.json'), releaseJson);
 writeFileSync(join(DIST, 'RELEASE.json'), releaseJson);
@@ -75,7 +78,14 @@ writeFileSync(join(DIST, 'RELEASE.json'), releaseJson);
 // ---------- 4. Paket
 const zip = join(DIST, `zerowichtel-${version}.zip`);
 if (existsSync(zip)) rmSync(zip);
-execFileSync('zip', ['-qr', zip, '.'], { cwd: STAGE });
+const time = new Date(`${date}T12:00:00Z`);
+const entries = walk(STAGE).map((p) => relative(STAGE, p).split('\\').join('/')).sort();
+for (const f of entries) {
+  const p = join(STAGE, f);
+  chmodSync(p, statSync(p).mode & 0o100 ? 0o755 : 0o644);
+  utimesSync(p, time, time);
+}
+execFileSync('zip', ['-qXD', zip, '-@'], { cwd: STAGE, input: entries.join('\n'), env: { ...process.env, TZ: 'UTC' } });
 
 console.log(`ZeroWichtel ${version}`);
 console.log(`  Service Worker: ${shellFiles.length} Dateien, Cache zw-${version}-${contentHash}`);

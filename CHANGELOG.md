@@ -15,7 +15,7 @@ Kein neues Datenbankschema. Enthält eine Datenschutz-Korrektur – Update empfo
 - **Countdown** ist eine Zeile unter dem Titel; den Schneefall schaltet ein Knopf in der Kopfzeile (nur auf Seiten mit Countdown, nicht bei „Bewegung reduzieren“).
 - **„Nachricht an alle“** erscheint in der Verwaltung erst, wenn jemand in der Runde ist.
 - **Übersetzung:** „In die Zwischenablage kopiert.“ erschien auch in der englischen Oberfläche auf Deutsch.
-- **Entwicklung:** Tests als GitHub-Workflow bei jedem Pull Request und jedem Stand auf `main`, Browser-Durchläufe nachts und auf Knopfdruck. `npm run test:dates` prüft die Oberfläche an festen Tagen (10. und 24. Dezember, 15. Juli); der Kontrastfehler am Adventstürchen (2.14.1) wäre damit das ganze Jahr aufgefallen. Ein Versions-Tag erzeugt einen Release-Entwurf mit Paket und Prüfsumme, veröffentlicht wird von Hand.
+- **Entwicklung:** Tests als GitHub-Workflow bei jedem Pull Request und jedem Stand auf `main`, Browser-Durchläufe nachts und auf Knopfdruck. `npm run test:dates` prüft die Oberfläche an festen Tagen (10. und 24. Dezember, 15. Juli); der Kontrastfehler am Adventstürchen (2.14.1) wäre damit das ganze Jahr aufgefallen. Ein Versions-Tag erzeugt einen Release-Entwurf mit Paket (aus demselben Stand immer Byte für Byte gleich) und Prüfsumme, veröffentlicht wird von Hand.
 
 ## 2.14.1 – 2026-12-12
 
