@@ -28,7 +28,7 @@ Der Server ist ein einzelner Node.js-Prozess (≥ 24.7) ohne npm-Pakete. Er lief
 ## Ablauf einer Anfrage
 
 1. `http.mjs`: ohne `X-Forwarded-Proto: https` → 301 auf `base_url` (nur wenn `base_url` mit `https://` beginnt).
-2. `/api/…`: Ist das Anfragelimit der Adresse erschöpft, sofort 429 ohne den Körper zu lesen; sonst Körper lesen (413 über der Grenze, siehe unten), JSON prüfen (400 `bad_json`), Client-IP (bei `client_ip_header` der letzte Eintrag – den setzt der eigene Reverse Proxy, alles davor kann der Client mitschicken), `X-ZW-Auth`.
+2. `/api/…`: Anfrage zählen (vor dem Lesen, auch zu große und kaputte zählen; über dem Limit 429, der Körper wird verworfen), Körper lesen (413 über der Grenze, siehe unten), JSON prüfen (400 `bad_json`), Client-IP (bei `client_ip_header` der letzte Eintrag – den setzt der eigene Reverse Proxy, alles davor kann der Client mitschicken), `X-ZW-Auth`.
 3. `app.mjs`: ggf. Aufräumen (`lazy_cleanup`), Rate-Limit `read` (GET) bzw. `write`, Endpunkt suchen, Antwort `{status, data}`.
 4. Antwort: JSON mit `Cache-Control: no-store` und strikter CSP; Fehler immer als `{ "error": "<code>", "message": "<deutscher Text>" }`.
 

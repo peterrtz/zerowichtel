@@ -302,7 +302,7 @@ try {
     await waitCards(ben, 'Deine Wünsche');
     const annaHash = await anna.evaluate(() => location.hash);
     await ben.setRequestInterception(true);
-    ben.on('request', (r) => { if (r.method() === 'PUT' && r.url().endsWith('/me/wishes')) setTimeout(() => r.continue(), 1500); else r.continue(); });
+    ben.on('request', (r) => { if ((r.method() === 'PUT' && r.url().endsWith('/me/wishes')) || r.url().includes('/api/invite')) setTimeout(() => r.continue(), 1500); else r.continue(); });
     await ben.type('.wish-item textarea', 'Schal');
     await clickAt(ben, 'Wünsche speichern', '[data-nav="wuensche"]');
     await ben.evaluate((x) => { location.hash = x; }, annaHash);
@@ -311,6 +311,28 @@ try {
     await new Promise((r) => setTimeout(r, 2500));
     const r = await ben.evaluate(() => ({ anna: document.body.textContent.includes('Hallo Anna!'), notes: [...document.querySelectorAll('.action-note, .toast')].map((e) => e.textContent) }));
     expect(r.anna && r.notes.length === 0, `Nach dem Wechsel: ${JSON.stringify(r)}`);
+    // Läuft noch eine Aktion der alten Seite, darf ein Fehler der neuen trotzdem nicht verschluckt werden
+    const shown = await ben.evaluate(async () => {
+      const dom = await import('/js/lib/dom.js');
+      let finish;
+      const b = dom.actionButton('x', () => new Promise((ok) => { finish = ok; }));
+      document.body.append(b);
+      b.click();
+      dom.pageChanged();
+      dom.toast('Bestätigung unklar', 'ok');
+      dom.toast('Fehler ohne Ziel', 'error');
+      dom.toast('Fehler ausdrücklich schwebend', 'error', null);
+      const out = [...document.querySelectorAll('.toast')].map((e) => e.querySelector('.toast-text').textContent);
+      finish(); b.remove(); dom.clearAlerts();
+      return out;
+    });
+    expect(shown.join('|') === 'Fehler ohne Ziel|Fehler ausdrücklich schwebend', `Meldungen mit laufender alter Aktion: ${shown.join('|')}`);
+    // Einladung lädt noch, die Person ist schon auf der Startseite
+    await ben.evaluate((x) => { location.hash = x; }, invites.Cleo);
+    await new Promise((r) => setTimeout(r, 300));
+    await ben.evaluate(() => { location.hash = '#hilfe'; });
+    await new Promise((r) => setTimeout(r, 2500));
+    expect(!(await ben.evaluate(() => document.body.textContent.includes('bereits angenommen'))), 'Einladung zeichnet über die neue Seite');
   });
 
   // Obergrenzen gegen schleichendes Wachsen (Handy, 390 px). In 2.14.1 waren es bei gleicher Runde 5198, 4108, 5283, 4104.

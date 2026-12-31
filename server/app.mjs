@@ -227,7 +227,7 @@ export class App {
   #route(req) {
     const path = req.path.replace(/\/+$/, '') || '/';
     // Sammelabruf anonymer Fragen (2.14) ist ein Lesezugriff, nur per POST wegen der Tokens im Körper
-    this.limiter.hit(requestAction(req.method, req.path), req.ip, this.now());
+    if (!req.counted) this.countRequest(req);
 
     const adm = /^\/admin\/([a-z2-7]{26})(\/[a-z0-9/]*)?$/.exec(path);
     if (adm) return this.adminRoute(req, adm[1], adm[2] ?? '');
@@ -304,12 +304,15 @@ export class App {
     }
   }
 
-  /** Darf dieser Zugang eine Ziehung speichern? Vorabprüfung, bevor ein großer Körper gelesen wird (2.15). */
-  /** Ist das Limit dieser Adresse schon erschöpft? Vor dem Lesen des Körpers geprüft, ohne zu zählen. */
-  exhausted(method, path, ip) {
-    return this.limiter.exceeded(requestAction(method, path), ip, this.now());
+  /**
+   * Anfrage zählen; über der Grenze → 429. Bei Anfragen mit Körper macht das http.mjs vor dem Lesen (counted), damit auch
+   * zu große und kaputte Körper zählen und eine gesperrte Adresse keine Rechenzeit mehr kostet.
+   */
+  countRequest({ method, path, ip }) {
+    this.limiter.hit(requestAction(method, path), ip, this.now());
   }
 
+  /** Darf dieser Zugang eine Ziehung speichern? Vorabprüfung, bevor ein großer Körper gelesen wird (2.15). */
   drawAllowed(auth, roundId) {
     try {
       const round = this.adminRound({ auth }, roundId);

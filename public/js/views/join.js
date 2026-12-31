@@ -1,7 +1,7 @@
 // Gruppenlink (#j/…): ein Link für alle, jede Person trägt sich selbst ein.
 // Wie beim Annehmen einer Einladung entstehen Schlüssel, Zugang und Wiederherstellungscode nur in diesem Browser.
 
-import { h, add, errorBox, field, actionButton } from '../lib/dom.js';
+import { h, add, errorBox, field, actionButton, currentPage } from '../lib/dom.js';
 import * as M from '../lib/model.js';
 import { x25519Supported } from '../lib/crypto.js';
 import { saveLink, listLinks } from '../lib/store.js';
@@ -11,11 +11,15 @@ import { rulesView } from './rules-editor.js';
 
 export async function renderJoin(root, jctx, { onJoined }) {
   setTitle(t('Gruppenlink'));
+  const startedOn = currentPage();
+  const left = () => currentPage() !== startedOn; // Seite inzwischen gewechselt (wie in person.js)
   mount(root, loading());
   let data;
   try {
     data = await M.loadJoin(jctx);
+    if (left()) return;
   } catch (e) {
+    if (left()) return;
     const mine = listLinks().find((l) => l.kind === 'p' && l.roundId === jctx.roundId);
     const back = mine ? card(t('Dein Zugang ist auf diesem Gerät gespeichert'), h('a', { class: 'btn btn-primary', href: mine.fragment }, t('Zur Wichtelrunde'))) : null;
     if (e.status === 410) mount(root, page(notice(e.message, 'warn'), back));
@@ -27,6 +31,7 @@ export async function renderJoin(root, jctx, { onJoined }) {
   const { round, meta, free } = data;
   setTitle(meta.title);
   const supported = await x25519Supported();
+  if (left()) return;
   const mine = listLinks().filter((l) => l.kind === 'p' && l.roundId === jctx.roundId);
 
   const nameInput = h('input', { type: 'text', maxlength: M.LIMITS.name, autocomplete: 'nickname', required: true });
@@ -34,6 +39,7 @@ export async function renderJoin(root, jctx, { onJoined }) {
     const { pctx, recoveryCode } = await M.joinRound(jctx, nameInput.value);
     const fragment = M.personFragment(pctx);
     saveLink({ kind: 'p', roundId: pctx.roundId, pid: pctx.pid, fragment, title: meta.title, eventDate: round.eventDate, recoveryCode, confirmed: false });
+    if (left()) return; // Zugang ist auf diesem Gerät gespeichert; die neue Seite bleibt stehen
     sessionStorage.setItem('zw.justJoined', pctx.pid);
     // Gruppenlink aus dem Verlauf ersetzen: Zurück führt zur eigenen Seite, nicht zum Eintragen.
     history.replaceState(null, '', fragment);

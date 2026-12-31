@@ -1,4 +1,4 @@
-import { h, errorBox, actionButton } from '../lib/dom.js';
+import { h, errorBox, actionButton, currentPage } from '../lib/dom.js';
 import * as M from '../lib/model.js';
 import { x25519Supported } from '../lib/crypto.js';
 import { saveLink, listLinks } from '../lib/store.js';
@@ -8,11 +8,15 @@ import { rulesView } from './rules-editor.js';
 
 export async function renderInvite(root, ictx, { onClaimed }) {
   setTitle(t('Einladung'));
+  const startedOn = currentPage();
+  const left = () => currentPage() !== startedOn; // Seite inzwischen gewechselt (wie in person.js)
   mount(root, loading());
   let data;
   try {
     data = await M.loadInvite(ictx);
+    if (left()) return;
   } catch (e) {
+    if (left()) return;
     if (e.status === 410) {
       const mine = listLinks().find((l) => l.kind === 'p' && l.roundId === ictx.roundId && l.pid === ictx.pid);
       mount(root, page(
@@ -35,12 +39,14 @@ export async function renderInvite(root, ictx, { onClaimed }) {
   const { round, meta, name } = data;
   setTitle(meta.title);
   const supported = await x25519Supported();
+  if (left()) return;
 
   const accept = actionButton(t('Einladung annehmen'), async () => {
     const { pctx, recoveryCode } = await M.claimInvite(ictx);
     const fragment = M.personFragment(pctx);
     // who: Name der Person – unterscheidet zwei Zugänge derselben Runde auf einem Gerät (z. B. Helfer:in für jemanden ohne Smartphone)
     saveLink({ kind: 'p', roundId: pctx.roundId, pid: pctx.pid, fragment, title: meta.title, who: name, eventDate: round.eventDate, recoveryCode, confirmed: false });
+    if (left()) return; // Zugang ist auf diesem Gerät gespeichert; die neue Seite bleibt stehen
     sessionStorage.setItem('zw.justClaimed', pctx.pid);
     // Einladung aus dem Verlauf ersetzen: Zurück-Taste führt nicht zur eingelösten Einladung.
     history.replaceState(null, '', fragment);

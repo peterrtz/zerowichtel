@@ -102,6 +102,14 @@ export function pageChanged() {
   active = null;
 }
 
+// Auch Häkchen, Auswahlfelder und Formularknöpfe merken sich, auf welcher Seite sie benutzt wurden (toast mit at)
+if (typeof document !== 'undefined') {
+  const mark = (el) => { if (el) el.actionPage = pageCount; };
+  document.addEventListener('change', (ev) => mark(ev.target), true);
+  document.addEventListener('click', (ev) => mark(ev.target.closest?.('button')), true);
+  document.addEventListener('submit', (ev) => mark(ev.submitter ?? ev.target.querySelector('button')), true);
+}
+
 const running = [];     // Seitenzähler der laufenden Aktionen
 let active = null;    // Knopf, dessen Aktion gerade läuft
 let lastNote = null;  // letzte Rückmeldung – muss ein Neuzeichnen der Seite überleben
@@ -206,20 +214,22 @@ function regions() {
  * Rückmeldung geben. at = Bedienelement, zu dem sie gehört; ohne Angabe der Knopf, dessen Aktion gerade läuft
  * (actionButton). null oder kein laufender Knopf: schwebende Meldung.
  */
-export function toast(message, kind = 'info', at = active) {
+export function toast(message, kind = 'info', at = undefined) {
   if (at?.actionPage !== undefined && at.actionPage !== pageCount) return;
-  // Ohne ausdrückliches Ziel und mit einer noch laufenden Aktion der vorigen Seite ist unklar, wem die Meldung gehört
-  const unclear = at === active && running.some((n) => n !== pageCount);
-  if (unclear && !active) return;
-  if (at && !unclear && note(message, kind, at)) return;
+  // Ohne Ziel und mit einer noch laufenden Aktion der vorigen Seite ist unklar, wem die Meldung gehört: nie an einen Knopf
+  // hängen; eine Bestätigung im Zweifel weglassen, einen Fehler im Zweifel zeigen
+  const unclear = at === undefined && running.some((n) => n !== pageCount);
+  if (unclear && !active && kind !== 'error') return;
+  const target = at === undefined ? active : at;
+  if (target && !unclear && note(message, kind, target)) return;
   regions();
   const isError = kind === 'error';
   const close = h('button', { type: 'button', class: 'toast-close', 'aria-label': t('Meldung schließen') }, '✕');
   const el = h('div', { class: ['toast', `toast-${kind}`] }, h('span', { class: 'toast-text' }, message), close);
-  const target = isError ? alertRoot : toastRoot;
+  const stack = isError ? alertRoot : toastRoot;
   // Hinweise lösen einander ab, Fehler bleiben zu zweit stehen
-  while (target.children.length >= (isError ? 2 : 1)) target.firstChild.remove();
-  target.appendChild(el);
+  while (stack.children.length >= (isError ? 2 : 1)) stack.firstChild.remove();
+  stack.appendChild(el);
   const remove = () => { el.classList.add('toast-out'); setTimeout(() => el.remove(), 300); };
   close.addEventListener('click', remove);
   if (isError) return;

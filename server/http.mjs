@@ -105,13 +105,17 @@ export function createServer({ getApp, files, setTestNow = null }) {
     const ip = clientIp(req.socket.remoteAddress ?? '', hdr);
     if (setTestNow && req.headers['x-zw-test-now']) setTestNow(Number(req.headers['x-zw-test-now']));
     let body = {};
+    let counted = false;
     try {
       if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
-        // Limit schon erschöpft: Körper nur verwerfen, nicht erst einlesen und als JSON prüfen (kostet Rechenzeit)
-        if (app.exhausted(req.method, path, ip)) {
+        // Vor dem Lesen zählen: Ist das Limit erschöpft, wird der Körper nur verworfen, nicht als JSON geprüft (Rechenzeit)
+        try {
+          app.countRequest({ method: req.method, path, ip });
+        } catch (e) {
           await readBody(req, 0).catch(() => {});
-          throw new HttpError(429, 'rate_limited', 'Zu viele Anfragen. Bitte später erneut versuchen.');
+          throw e;
         }
+        counted = true;
         // Große Anfragen nur für Foto-Uploads mit gültigem Teilnehmerzugang (vorab geprüft, bevor gelesen wird)
         let max = MAX_BODY;
         if (req.method === 'POST' && path === '/me/photos' && app.photoUploadAllowed(auth)) max = MAX_PHOTO_BODY;
@@ -123,7 +127,7 @@ export function createServer({ getApp, files, setTestNow = null }) {
       if (e instanceof HttpError) return reply(e.status, { error: e.code, message: e.message });
       throw e;
     }
-    const { status, data } = await app.handle({ method: req.method, path, body, auth, ip });
+    const { status, data } = await app.handle({ method: req.method, path, body, auth, ip, counted });
     reply(status, data);
   }
 
