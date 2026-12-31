@@ -7,6 +7,7 @@ import zlib from 'node:zlib';
 import { HttpError, parseBody } from './validate.mjs';
 
 export const MAX_BODY = 65536;
+export const MAX_DRAW_BODY = 512 * 1024;
 // Adventsalbum (2.13): ein Foto bis 600 KB plus Vorschau, Base64 → eigene, größere Grenze nur für diesen Weg
 export const MAX_PHOTO_BODY = 1_100_000;
 
@@ -104,8 +105,11 @@ export function createServer({ getApp, files, setTestNow = null }) {
       if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
         // Große Anfragen nur für Foto-Uploads mit gültigem Teilnehmerzugang (vorab geprüft, bevor gelesen wird)
         const auth0 = typeof req.headers['x-zw-auth'] === 'string' ? req.headers['x-zw-auth'] : null;
-        const big = req.method === 'POST' && path === '/me/photos' && app.photoUploadAllowed(auth0);
-        body = parseBody(await readBody(req, big ? MAX_PHOTO_BODY : MAX_BODY));
+        let max = MAX_BODY;
+        if (req.method === 'POST' && path === '/me/photos' && app.photoUploadAllowed(auth0)) max = MAX_PHOTO_BODY;
+        // Ziehung (2.15): Bei Teams steckt die Mitgliederliste in jeder Zuordnung; große Teams sprengen sonst 64 KB
+        else if (req.method === 'PUT' && /^\/rounds\/[A-Za-z0-9_-]{22}\/draw$/.test(path) && app.drawAllowed(auth0, path.split('/')[2])) max = MAX_DRAW_BODY;
+        body = parseBody(await readBody(req, max));
       }
     } catch (e) {
       if (e instanceof HttpError) return reply(e.status, { error: e.code, message: e.message });

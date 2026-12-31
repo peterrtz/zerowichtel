@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { startServer } from '../helpers/server.mjs';
 import { configure } from '../../public/js/lib/api.js';
 import * as M from '../../public/js/lib/model.js';
+import * as C from '../../public/js/lib/crypto.js';
 import { parseFragment } from '../../public/js/lib/links.js';
 import { isSingleCycle } from '../../public/js/lib/draw.js';
 
@@ -166,6 +167,56 @@ try {
     const dr = await M.openDraw(pctx, me.me);
     assert.ok(dr.giving.receiverId);
     assert.ok(dr.giving.receiverId !== people['Mama Q'].id, 'Ausschluss gilt weiter');
+  });
+
+  // 2.15: Was der Server sieht – Längen dürfen Namen und Zuordnung nicht verraten
+  const raw = async (path, auth) => (await fetch(`${srv.base}/api${path}`, { headers: { 'x-zw-auth': auth } })).json();
+  await step('Server sieht gleich lange Namen, Zuordnungen und Postfachschlüssel', async () => {
+    const d = await raw(`/rounds/${admin.roundId}/admin`, M.authA(admin));
+    const names = new Set(d.participants.map((p) => p.nameCt.length));
+    assert.equal(names.size, 1, `Namen: ${[...names]}`);
+    const assign = new Set();
+    const box = new Set();
+    for (const name of NAMES.filter((x) => x !== 'Onkel S')) {
+      const { me } = await raw('/me', M.authP(people[name].pctx));
+      assign.add(me.assignmentCt.length);
+      box.add(me.mailboxkeyCt.length);
+    }
+    assert.equal(assign.size, 1, `Zuordnungen: ${[...assign]}`);
+    assert.equal(box.size, 1, `Postfachschlüssel: ${[...box]}`);
+  });
+
+  await step('Team-Ziehung mit 50 Personen in zwei ungleichen Teams: passt durch die Größengrenze, alle Zuordnungen gleich lang', async () => {
+    const big = await M.createRound({
+      organizerCode: srv.organizerCode(), mode: 'wichteln', meta: { title: 'Großes Team-Wichteln', greeting: '', budget: 25 },
+      rsvpDeadline: now + 3 * 86400, wishDeadline: now + 10 * 86400, eventDate: now + 20 * 86400,
+    });
+    const teams = [{ id: C.newId(), name: 'Rentiere' }, { id: C.newId(), name: 'Die ganz besonders langen Elfen' .slice(0, 30) }];
+    for (let i = 0; i < 50; i++) await M.addPerson(big, `Person mit Namen Nummer ${i}`);
+    await M.setTeams(big, teams);
+    let d = await M.loadAdmin(big);
+    const ctxs = [];
+    for (const [i, p] of d.participants.entries()) {
+      const { pctx } = await M.claimInvite(parseFragment('#' + M.inviteLink(big, p.id, p.inviteToken).split('#')[1]));
+      await M.setRsvp(pctx, 'dabei');
+      await M.setPersonTeam(big, p.id, teams[i < 40 ? 0 : 1].id);
+      ctxs.push(pctx);
+    }
+    d = await M.loadAdmin(big);
+    assert.equal((await M.performTeamDraw(big, d)).count, 50);
+    const lengths = new Set();
+    for (const pctx of ctxs) lengths.add((await raw('/me', M.authP(pctx))).me.assignmentCt.length);
+    assert.equal(lengths.size, 1, `Zuordnungen: ${[...lengths]}`);
+    const first = await M.loadMe(ctxs[0]);
+    const dr = await M.openDraw(ctxs[0], first.me);
+    assert.equal(dr.receiverTeam.members.length + dr.myTeam.members.length, 50);
+    // Großer Körper nur mit gültigem Admin-Zugang dieser Runde
+    const huge = JSON.stringify({ participants: 'x'.repeat(100000) });
+    const put = async (auth, rid = big.roundId) => (await fetch(`${srv.base}/api/rounds/${rid}/draw`, { method: 'PUT', headers: { 'x-zw-auth': auth, 'content-type': 'application/json' }, body: huge })).status;
+    assert.equal(await put(`a.${big.roundId}.${C.newId()}`), 413, 'falsches Token');
+    assert.equal(await put(M.authP(ctxs[0])), 413, 'Teilnehmende');
+    assert.equal(await put(M.authA(admin)), 413, 'Admin einer anderen Runde');
+    assert.equal(await put(M.authA(big)), 400, 'eigene Runde: gelesen und geprüft');
   });
 
   console.log(`\n${n} Schritte, 0 Fehler`);

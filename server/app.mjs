@@ -302,6 +302,16 @@ export class App {
     }
   }
 
+  /** Darf dieser Zugang eine Ziehung speichern? Vorabprüfung, bevor ein großer Körper gelesen wird (2.15). */
+  drawAllowed(auth, roundId) {
+    try {
+      const round = this.adminRound({ auth }, roundId);
+      return round.mode === 'wichteln' && ['offen', 'gezogen'].includes(round.status);
+    } catch {
+      return false;
+    }
+  }
+
   albumSettings(req, roundId) {
     const round = this.adminRound(req, roundId);
     const enabled = get(req.body, 'enabled');

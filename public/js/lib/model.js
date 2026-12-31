@@ -1,6 +1,7 @@
 // ZeroWichtel – Fachlogik im Browser. Hier wird verschlüsselt, bevor irgendetwas den Server erreicht.
 
 import * as C from './crypto.js';
+import { commonSize } from './padding.js';
 import { api, linkBase } from './api.js';
 import { buildLink, buildFragment } from './links.js';
 import { draw as runDraw, verify as verifyDraw, drawTeams, isSingleCycle } from './draw.js';
@@ -605,7 +606,7 @@ export async function performTeamDraw(ctx, data) {
     throw new Error(t('Interner Fehler bei der Ziehung.'));
   }
   const teamInfo = (id) => ({ id, name: teamById[id].name, members: members(id).map((p) => p.name) });
-  const assign = {};
+  const plain = {};
   const mk = {};
   const mailboxes = [];
   for (const [g, r] of result.pairs) {
@@ -618,10 +619,14 @@ export async function performTeamDraw(ctx, data) {
     const receiverTeam = teamInfo(r);
     for (const p of members(g)) {
       // receiver/name zusätzlich wie v1: eine noch zwischengespeicherte ältere App zeigt so wenigstens den Teamnamen
-      assign[p.id] = await C.sealTo(pub[p.id], { v: 2, kind: 'team', team: giverTeam, receiverTeam, receiver: r, name: receiverTeam.name, m, mid, t: gTok }, AAD.assign(ctx.roundId, p.id));
+      plain[p.id] = { v: 2, kind: 'team', team: giverTeam, receiverTeam, receiver: r, name: receiverTeam.name, m, mid, t: gTok };
     }
     for (const p of members(r)) mk[p.id] = await C.sealTo(pub[p.id], { v: 1, team: true, m, mid, t: rTok }, AAD.mailbox(ctx.roundId, p.id));
   }
+  // Alle Zuordnungen einer Ziehung gleich lang: Größe und Namen der Teams dürfen nicht verraten, wer wen beschenkt
+  const size = commonSize(Object.values(plain));
+  const assign = {};
+  for (const [pid, value] of Object.entries(plain)) assign[pid] = await C.sealTo(pub[pid], value, AAD.assign(ctx.roundId, pid), size);
   const body = {
     kind: 'team',
     participants: people.map((p) => ({ id: p.id, assignmentCt: assign[p.id], mailboxkeyCt: mk[p.id] })).sort((a, b) => (a.id < b.id ? -1 : 1)),

@@ -27,6 +27,7 @@ const SHELL = [
   'js/lib/album-pdf.js',
   'js/lib/crop.js',
   'js/lib/announce.js',
+  'js/lib/padding.js',
   'js/lib/editor.js',
   'js/lib/en.js',
   'js/lib/i18n.js',

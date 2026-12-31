@@ -8,6 +8,8 @@
 // Jede Verschlüsselung ist per AAD an ihren Zweck gebunden (z. B. ['name', rundenId, personId]),
 // damit Chiffretexte nicht zwischen Feldern oder Runden vertauscht werden können.
 
+import { paddedSize, padBytes } from './padding.js';
+
 const subtle = globalThis.crypto.subtle;
 const te = new TextEncoder();
 const td = new TextDecoder('utf-8', { fatal: true });
@@ -141,8 +143,14 @@ export async function decryptBytes(key, token, aad) {
   }
 }
 
-export async function encryptJson(key, value, aad) {
-  return encryptBytes(key, JSON.stringify(value), aad);
+/**
+ * Wert als JSON verschlüsseln. Das JSON wird vorher auf eine feste Größe aufgefüllt (padding.js), passend zur Feldart
+ * (erster Teil der AAD). padTo: Mindestgröße, wenn mehrere Werte untereinander gleich lang sein müssen.
+ */
+export async function encryptJson(key, value, aad, padTo = 0) {
+  const plain = te.encode(JSON.stringify(value));
+  const size = Math.max(paddedSize(Array.isArray(aad) ? aad[0] : '', plain.length), padTo);
+  return encryptBytes(key, padBytes(plain, size), aad);
 }
 
 export async function decryptJson(key, token, aad) {
@@ -188,13 +196,13 @@ async function x25519Shared(privateKey, publicRaw) {
 }
 
 /** Verschlüsselt einen Wert für den Inhaber eines öffentlichen X25519-Schlüssels (ECIES). */
-export async function sealTo(recipientPub, value, aad) {
+export async function sealTo(recipientPub, value, aad, padTo = 0) {
   const recipient = typeof recipientPub === 'string' ? b64uDecode(recipientPub) : recipientPub;
   const eph = await subtle.generateKey({ name: 'X25519' }, true, ['deriveBits']);
   const ephPub = new Uint8Array(await subtle.exportKey('raw', eph.publicKey));
   const shared = await x25519Shared(eph.privateKey, recipient);
   const k = await hkdf(shared, 'seal', 32, concat(ephPub, recipient));
-  const inner = await encryptJson(k, value, aad);
+  const inner = await encryptJson(k, value, aad, padTo);
   const innerRaw = b64uDecode(inner.slice(3));
   return 's1.' + b64uEncode(concat(ephPub, innerRaw));
 }
