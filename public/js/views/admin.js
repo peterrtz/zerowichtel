@@ -2,7 +2,7 @@ import { donationCard } from '../lib/donation.js';
 import { adminAlbumCard } from './album.js';
 import { navTarget, sectionNav } from './section-nav.js';
 import { adminAnnounceCard } from './announce.js';
-import { h, add, field, toast, errorBox, actionButton } from '../lib/dom.js';
+import { h, add, field, toast, errorBox, actionButton, currentPage } from '../lib/dom.js';
 import * as M from '../lib/model.js';
 import { saveLink, removeLink, findLink, updateLink, listLinks } from '../lib/store.js';
 import { shareBar, shareText, copyText } from '../lib/share.js';
@@ -119,12 +119,17 @@ function groupLinkCard({ ctx, data, meta, reload }) {
 }
 
 export async function renderAdmin(root, ctx) {
+  // Seite inzwischen gewechselt: nicht mehr über die neue Seite malen (wie in person.js)
+  const startedOn = currentPage();
+  const left = () => currentPage() !== startedOn;
   setTitle(t('Verwaltung'));
   mount(root, loading());
   let data;
   try {
     data = await M.loadAdmin(ctx);
+    if (left()) return;
   } catch (e) {
+    if (left()) return;
     if (e.status === 404) {
       removeLink({ kind: 'a', roundId: ctx.roundId });
       mount(root, page(notice(t('Diese Runde gibt es nicht (mehr). Sie wurde gelöscht oder der Admin-Link ist ungültig.'), 'warn'),
@@ -144,7 +149,7 @@ export async function renderAdmin(root, ctx) {
   const confirmed = known ? (known.confirmed ?? false) : true;
   saveLink({ ...(known || {}), kind: 'a', roundId: ctx.roundId, fragment, title: meta.title, eventDate: round.eventDate, confirmed });
   setTitle(meta.title);
-  const reload = () => renderAdmin(root, ctx);
+  const reload = () => (left() ? undefined : renderAdmin(root, ctx));
   const justCreated = sessionStorage.getItem('zw.justCreated') === ctx.roundId;
   if (justCreated) sessionStorage.removeItem('zw.justCreated');
 
@@ -369,6 +374,9 @@ export async function renderAdmin(root, ctx) {
 
   const checklist = organizerChecklist({ round, participants, confirmed, selfDone: selfJoined || !!known?.notPlaying });
 
+  const drawSection = await adminDrawSection({ ctx, data, reload });
+  if (left()) return;
+
   mount(root, page(
     roundHeader(round, meta, chip(t('Verwaltung'), 'admin')),
     justCreated ? notice(t('Die Runde ist angelegt. Sichere jetzt den Admin-Link. Danach trag dich selbst ein, falls du mitwichtelst, und lade die Teilnehmenden ein.'), 'ok') : null,
@@ -381,7 +389,7 @@ export async function renderAdmin(root, ctx) {
     round.mode === 'schrott' ? navTarget(schrottCard({ meta, round, packages: counts.dabei, storageKey: round.id }), 'schrott') : null,
     navTarget(peopleCard, 'teilnehmende'),
     open ? navTarget(groupLinkCard({ ctx, data, meta, reload }), 'gruppenlink') : null,
-    navTarget(await adminDrawSection({ ctx, data, reload }), 'ziehung'),
+    navTarget(drawSection, 'ziehung'),
     navTarget(adminQuestionsCard({ ctx, data, reload }), 'fragen'),
     navTarget(adminAlbumCard({ ctx, data, reload }), 'album'),
     navTarget(editCard, 'bearbeiten'),

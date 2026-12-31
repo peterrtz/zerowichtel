@@ -100,25 +100,29 @@ export function createServer({ getApp, files, setTestNow = null }) {
     const { config } = app;
     const reply = (status, data) => send(res, status, { ...hsts, ...API_HEADERS, ...(data ? { 'Content-Type': 'application/json; charset=utf-8' } : {}) },
       data ? Buffer.from(JSON.stringify(data)) : null);
+    const auth = typeof req.headers['x-zw-auth'] === 'string' ? req.headers['x-zw-auth'] : null;
+    const hdr = config.client_ip_header ? req.headers[String(config.client_ip_header).toLowerCase()] : null;
+    const ip = clientIp(req.socket.remoteAddress ?? '', hdr);
+    if (setTestNow && req.headers['x-zw-test-now']) setTestNow(Number(req.headers['x-zw-test-now']));
     let body = {};
     try {
       if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+        // Limit schon erschöpft: Körper nur verwerfen, nicht erst einlesen und als JSON prüfen (kostet Rechenzeit)
+        if (app.exhausted(req.method, path, ip)) {
+          await readBody(req, 0).catch(() => {});
+          throw new HttpError(429, 'rate_limited', 'Zu viele Anfragen. Bitte später erneut versuchen.');
+        }
         // Große Anfragen nur für Foto-Uploads mit gültigem Teilnehmerzugang (vorab geprüft, bevor gelesen wird)
-        const auth0 = typeof req.headers['x-zw-auth'] === 'string' ? req.headers['x-zw-auth'] : null;
         let max = MAX_BODY;
-        if (req.method === 'POST' && path === '/me/photos' && app.photoUploadAllowed(auth0)) max = MAX_PHOTO_BODY;
+        if (req.method === 'POST' && path === '/me/photos' && app.photoUploadAllowed(auth)) max = MAX_PHOTO_BODY;
         // Ziehung (2.15): Bei Teams steckt die Mitgliederliste in jeder Zuordnung; große Teams sprengen sonst 64 KB
-        else if (req.method === 'PUT' && /^\/rounds\/[A-Za-z0-9_-]{22}\/draw$/.test(path) && app.drawAllowed(auth0, path.split('/')[2])) max = MAX_DRAW_BODY;
+        else if (req.method === 'PUT' && /^\/rounds\/[A-Za-z0-9_-]{22}\/draw$/.test(path) && app.drawAllowed(auth, path.split('/')[2])) max = MAX_DRAW_BODY;
         body = parseBody(await readBody(req, max));
       }
     } catch (e) {
       if (e instanceof HttpError) return reply(e.status, { error: e.code, message: e.message });
       throw e;
     }
-    const hdr = config.client_ip_header ? req.headers[String(config.client_ip_header).toLowerCase()] : null;
-    const ip = clientIp(req.socket.remoteAddress ?? '', hdr);
-    const auth = typeof req.headers['x-zw-auth'] === 'string' ? req.headers['x-zw-auth'] : null;
-    if (setTestNow && req.headers['x-zw-test-now']) setTestNow(Number(req.headers['x-zw-test-now']));
     const { status, data } = await app.handle({ method: req.method, path, body, auth, ip });
     reply(status, data);
   }

@@ -326,6 +326,14 @@ test('Rate-Limit: vom Client vorangestellte X-Forwarded-For-Einträge zählen ni
   eq(401, await e.status('POST', '/invite/claim', {}, null, '203.0.113.20, 203.0.113.21'), 'zählt nach der letzten Adresse');
 });
 
+test('Rate-Limit: Ist es erschöpft, wird der Körper gar nicht erst geprüft', async () => {
+  const e = await Env.make({ rateLimits: { write: [2, 3600] } });
+  const post = async (ip, raw) => (await e.s.call('POST', '/invite/claim', null, null, { ip, now: e.now, raw }))[0];
+  eq([400, 401, 401], [await post('203.0.113.31', '{"a":'), await post('203.0.113.31', '{}'), await post('203.0.113.31', '{}')], 'kaputtes JSON zählt nicht, danach zwei Anfragen frei');
+  eq(429, await post('203.0.113.31', '{"a":'), 'erschöpft: 429 statt 400 – der Körper wird nicht gelesen');
+  eq(400, await post('203.0.113.32', '{"a":'), 'andere Adresse unberührt');
+});
+
 test('Unbekannter Endpunkt und Fehlerformat', async () => {
   const e = await Env.make();
   const [s, d] = await e.call('GET', '/gibtsnicht');

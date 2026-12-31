@@ -71,6 +71,16 @@ export function cleanText(s, max) {
   return String(s ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, max);
 }
 
+/**
+ * Name für die versiegelte Zuordnung. Namen aus dem Gruppenlink kommen von fremden Geräten: Ein überlanger (oder kaputt
+ * kodierter) Name würde die feste Größe sprengen und so doch verraten, wer wen beschenkt. Kürzen statt abbrechen –
+ * niemand soll mit so einem Namen die Ziehung blockieren.
+ */
+function sealedName(name) {
+  const s = cleanText(name, LIMITS.name);
+  return s.toWellFormed ? s.toWellFormed() : s.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '\uFFFD');
+}
+
 export function validateMeta(meta) {
   const title = cleanText(meta.title, LIMITS.title).replace(/\n/g, ' ');
   if (!title) throw new Error(t('Bitte einen Titel angeben.'));
@@ -570,7 +580,7 @@ export async function performDraw(ctx, adminData, names) {
     mailboxes.push({ id: mid, giverHash: await C.tokenHash(gTok), receiverHash: await C.tokenHash(rTok) });
     participants.push({
       id: g,
-      assignmentCt: await C.sealTo(pub[g], { v: 1, receiver: r, name: names[r] ?? '', m, mid, t: gTok }, AAD.assign(ctx.roundId, g)),
+      assignmentCt: await C.sealTo(pub[g], { v: 1, receiver: r, name: sealedName(names[r]), m, mid, t: gTok }, AAD.assign(ctx.roundId, g)),
       _mk: { r, ct: await C.sealTo(pub[r], { v: 1, m, mid, t: rTok }, AAD.mailbox(ctx.roundId, r)) },
     });
   }
@@ -605,7 +615,9 @@ export async function performTeamDraw(ctx, data) {
   if (!(result.pairs.length === active.length && isSingleCycle(result.pairs) && result.pairs.every(([g, r]) => g !== r))) {
     throw new Error(t('Interner Fehler bei der Ziehung.'));
   }
-  const teamInfo = (id) => ({ id, name: teamById[id].name, members: members(id).map((p) => p.name) });
+  const teamInfo = (id) => ({ id, name: teamById[id].name, members: members(id).map((p) => sealedName(p.name)) });
+  // receiver/name zusätzlich wie v1: eine noch zwischengespeicherte ältere App zeigt so wenigstens den Teamnamen
+  const teamAssignment = (team, receiverTeam, secrets) => ({ v: 2, kind: 'team', team, receiverTeam, receiver: receiverTeam.id, name: receiverTeam.name, ...secrets });
   const plain = {};
   const mk = {};
   const mailboxes = [];
@@ -617,14 +629,14 @@ export async function performTeamDraw(ctx, data) {
     mailboxes.push({ id: mid, giverHash: await C.tokenHash(gTok), receiverHash: await C.tokenHash(rTok) });
     const giverTeam = teamInfo(g);
     const receiverTeam = teamInfo(r);
-    for (const p of members(g)) {
-      // receiver/name zusätzlich wie v1: eine noch zwischengespeicherte ältere App zeigt so wenigstens den Teamnamen
-      plain[p.id] = { v: 2, kind: 'team', team: giverTeam, receiverTeam, receiver: r, name: receiverTeam.name, m, mid, t: gTok };
-    }
+    for (const p of members(g)) plain[p.id] = teamAssignment(giverTeam, receiverTeam, { m, mid, t: gTok });
     for (const p of members(r)) mk[p.id] = await C.sealTo(pub[p.id], { v: 1, team: true, m, mid, t: rTok }, AAD.mailbox(ctx.roundId, p.id));
   }
   // Alle Zuordnungen einer Ziehung gleich lang: Größe und Namen der Teams dürfen nicht verraten, wer wen beschenkt
-  const size = commonSize(Object.values(plain));
+  // – berechnet über alle denkbaren Paare, nicht nur die gezogenen, sonst hinge die Größe selbst von der Ziehung ab.
+  const [{ m, mid, t: tok }] = Object.values(plain);
+  const infos = active.map(teamInfo);
+  const size = commonSize(infos.flatMap((a) => infos.filter((b) => b !== a).map((b) => teamAssignment(a, b, { m, mid, t: tok }))));
   const assign = {};
   for (const [pid, value] of Object.entries(plain)) assign[pid] = await C.sealTo(pub[pid], value, AAD.assign(ctx.roundId, pid), size);
   const body = {

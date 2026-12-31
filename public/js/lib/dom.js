@@ -93,6 +93,16 @@ export function openFold(el) {
   if (d) d.open = true;
 }
 
+// Zählt Seitenwechsel: Eine Antwort, die erst nach dem Wechsel eintrifft, gehört nicht auf die neue Seite – sonst stünde
+// „Wünsche gespeichert.“ aus Runde A unter dem gleichnamigen Knopf von Runde B.
+let pageCount = 0;
+export const currentPage = () => pageCount;
+export function pageChanged() {
+  pageCount++;
+  active = null;
+}
+
+const running = [];     // Seitenzähler der laufenden Aktionen
 let active = null;    // Knopf, dessen Aktion gerade läuft
 let lastNote = null;  // letzte Rückmeldung – muss ein Neuzeichnen der Seite überleben
 const NOTE_ROWS = '.form-actions, .share-bar, .inline-form, .rsvp, .msg-compose, .calendar-row, .add-person, .ex-add, .person-actions, .team-choice, label, p';
@@ -197,7 +207,11 @@ function regions() {
  * (actionButton). null oder kein laufender Knopf: schwebende Meldung.
  */
 export function toast(message, kind = 'info', at = active) {
-  if (at && note(message, kind, at)) return;
+  if (at?.actionPage !== undefined && at.actionPage !== pageCount) return;
+  // Ohne ausdrückliches Ziel und mit einer noch laufenden Aktion der vorigen Seite ist unklar, wem die Meldung gehört
+  const unclear = at === active && running.some((n) => n !== pageCount);
+  if (unclear && !active) return;
+  if (at && !unclear && note(message, kind, at)) return;
   regions();
   const isError = kind === 'error';
   const close = h('button', { type: 'button', class: 'toast-close', 'aria-label': t('Meldung schließen') }, '✕');
@@ -235,6 +249,8 @@ export function actionButton(label, fn, { cls = 'btn', title } = {}) {
     // Der Knopf kann während der Aktion verschwinden (Neuzeichnen) – vorher merken, wo er war
     b.controlRef = describeControl(b);
     clearNotes(b.controlRef);
+    b.actionPage = pageCount;
+    running.push(b.actionPage);
     active = b;
     b.disabled = true;
     b.setAttribute('aria-busy', 'true');
@@ -244,8 +260,9 @@ export function actionButton(label, fn, { cls = 'btn', title } = {}) {
       toast(e?.message || String(e), 'error', b);
     } finally {
       if (active === b) active = null;
+      running.splice(running.indexOf(b.actionPage), 1);
       // Nur ein Teil der Karte wurde neu gezeichnet: Rückmeldung nachsetzen. Steht die Ladeanzeige, macht das common.mount.
-      if (lastNote && !lastNote.el.isConnected && !document.querySelector('.loading')) restoreNote(false);
+      if (lastNote && b.actionPage === pageCount && !lastNote.el.isConnected && !document.querySelector('.loading')) restoreNote(false);
       b.disabled = false;
       b.removeAttribute('aria-busy');
     }

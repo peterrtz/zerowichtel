@@ -186,6 +186,50 @@ try {
     assert.equal(box.size, 1, `Postfachschlüssel: ${[...box]}`);
   });
 
+  // Namen aus dem Gruppenlink kommen von fremden Geräten – ein manipulierter Client könnte das Auffüllen sprengen
+  await step('Überlange, unsichtbar verlängerte und kaputt kodierte Namen ändern die Länge der Zuordnung nicht', async () => {
+    const d = await M.loadAdmin(admin);
+    const names = Object.fromEntries(d.participants.map((p) => [p.id, p.name]));
+    const ids = Object.values(people).filter((p) => p !== people['Onkel S']).map((p) => p.id);
+    names[ids[0]] = `Eva${'\u200B'.repeat(200)}`;
+    names[ids[1]] = '\ud83d'.repeat(80);
+    names[ids[2]] = '漢'.repeat(500);
+    names[ids[3]] = '"\\'.repeat(100);
+    await M.performDraw(admin, d.admin, names);
+    const assign = new Set();
+    for (const p of Object.values(people)) {
+      if (p === people['Onkel S']) continue;
+      assign.add((await raw('/me', M.authP(p.pctx))).me.assignmentCt.length);
+    }
+    assert.equal(assign.size, 1, `Zuordnungen: ${[...assign]}`);
+  });
+
+  await step('Team-Ziehung: Länge hängt nicht davon ab, welche Teams gezogen wurden', async () => {
+    const r = await M.createRound({
+      organizerCode: srv.organizerCode(), mode: 'wichteln', meta: { title: 'Vier Teams', greeting: '', budget: 25 },
+      rsvpDeadline: now + 3 * 86400, wishDeadline: now + 10 * 86400, eventDate: now + 20 * 86400,
+    });
+    const teams = [7, 6, 1, 1].map((size, i) => ({ id: C.newId(), name: `Team ${i}`, size }));
+    const plan = teams.flatMap((x) => Array(x.size).fill(x.id));
+    for (const i of plan.keys()) await M.addPerson(r, `Person mit einem recht langen Namen ${i}`);
+    await M.setTeams(r, teams.map(({ id, name }) => ({ id, name })));
+    const d = await M.loadAdmin(r);
+    let pctx;
+    for (const [i, p] of d.participants.entries()) {
+      ({ pctx } = await M.claimInvite(parseFragment('#' + M.inviteLink(r, p.id, p.inviteToken).split('#')[1])));
+      await M.setRsvp(pctx, 'dabei');
+      await M.setPersonTeam(r, p.id, plan[i]);
+    }
+    const ready = await M.loadAdmin(r);
+    const lengths = new Set();
+    // Sechs mögliche Kreise bei vier Teams; zwölf Ziehungen treffen mit an Sicherheit grenzender Wahrscheinlichkeit mehrere
+    for (let i = 0; i < 12; i++) {
+      await M.performTeamDraw(r, ready);
+      lengths.add((await raw('/me', M.authP(pctx))).me.assignmentCt.length);
+    }
+    assert.equal(lengths.size, 1, `Längen: ${[...lengths]}`);
+  });
+
   await step('Team-Ziehung mit 50 Personen in zwei ungleichen Teams: passt durch die Größengrenze, alle Zuordnungen gleich lang', async () => {
     const big = await M.createRound({
       organizerCode: srv.organizerCode(), mode: 'wichteln', meta: { title: 'Großes Team-Wichteln', greeting: '', budget: 25 },

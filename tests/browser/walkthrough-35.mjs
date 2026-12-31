@@ -296,6 +296,23 @@ try {
     await check(cleo, 'abgesagt');
   });
 
+  await step('Seite gewechselt, während gespeichert wird: Rückmeldung und Neuzeichnen landen nicht auf der neuen Seite', async () => {
+    const ben = others.Ben;
+    await ben.reload();
+    await waitCards(ben, 'Deine Wünsche');
+    const annaHash = await anna.evaluate(() => location.hash);
+    await ben.setRequestInterception(true);
+    ben.on('request', (r) => { if (r.method() === 'PUT' && r.url().endsWith('/me/wishes')) setTimeout(() => r.continue(), 1500); else r.continue(); });
+    await ben.type('.wish-item textarea', 'Schal');
+    await clickAt(ben, 'Wünsche speichern', '[data-nav="wuensche"]');
+    await ben.evaluate((x) => { location.hash = x; }, annaHash);
+    await waitText(ben, 'Hallo Anna!');
+    await waitCards(ben, 'Deine Wünsche');
+    await new Promise((r) => setTimeout(r, 2500));
+    const r = await ben.evaluate(() => ({ anna: document.body.textContent.includes('Hallo Anna!'), notes: [...document.querySelectorAll('.action-note, .toast')].map((e) => e.textContent) }));
+    expect(r.anna && r.notes.length === 0, `Nach dem Wechsel: ${JSON.stringify(r)}`);
+  });
+
   // Obergrenzen gegen schleichendes Wachsen (Handy, 390 px). In 2.14.1 waren es bei gleicher Runde 5198, 4108, 5283, 4104.
   const MAX = { antwort: 3200, vorher: 2900, geschenk: 3000, danach: 3400 };
   for (const [k, v] of Object.entries(heights)) expect(v <= MAX[k], `Seite „${k}“ ist ${v} px hoch (höchstens ${MAX[k]})`);

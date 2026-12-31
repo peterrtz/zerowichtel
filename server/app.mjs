@@ -32,7 +32,7 @@ const DAY = 86400;
 const DELETE_AFTER_EVENT = 14 * DAY;
 const MAX_FUTURE = 366 * DAY;
 // Höchstlängen der Chiffretexte (Base64url-Zeichen)
-const L = { META: 24000, ADMIN: 60000, NAME: 600, INVITE: 600, RECOVERY: 1200, SEALED: 2000, ASSIGN: 12000, WISH: 40000, MESSAGE: 3000, EMAIL_VIEW: 1200, JOIN: 600, HINT: 2000, TEAMS: 8000, TEAM: 400, DONE: 400, MIX: 4000, PHOTO_META: 2400, QUESTION: 6000, OWN: 6000, ANSWER: 6000, ANNOUNCE: 8000 };
+const L = { META: 24000, ADMIN: 60000, NAME: 600, INVITE: 600, RECOVERY: 1200, SEALED: 2000, ASSIGN: 12000, WISH: 40000, MESSAGE: 3000, EMAIL_VIEW: 1200, JOIN: 600, HINT: 2000, TEAMS: 8000, TEAM: 400, DONE: 400, MIX: 4000, PHOTO_META: 2400, QUESTION: 6000, OWN: 6000, ANSWER: 6000, ANNOUNCE: 8800 };
 // Rückfragen: 700 Zeichen Text (bis 2100 Byte UTF-8) plus Schlüssel und Rahmen, Base64 → großzügig 6000
 const Q_PER_DAY = 3;         // je Person (mit Namen) bzw. je Anschluss (anonym) und Tag
 const Q_ANON_ROUND_DAY = 20;  // anonyme Fragen je Runde und Tag insgesamt
@@ -111,6 +111,8 @@ function validateDates(mode, rsvp, wish, event, now, strictFuture) {
 const notifying = new Map();
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\/#]/g, '\\$&');
+
+const requestAction = (method, path) => (method === 'GET' || path === '/questions/threads' ? 'read' : 'write');
 
 export class App {
   /**
@@ -225,7 +227,7 @@ export class App {
   #route(req) {
     const path = req.path.replace(/\/+$/, '') || '/';
     // Sammelabruf anonymer Fragen (2.14) ist ein Lesezugriff, nur per POST wegen der Tokens im Körper
-    this.limiter.hit(req.method === 'GET' || req.path === '/questions/threads' ? 'read' : 'write', req.ip, this.now());
+    this.limiter.hit(requestAction(req.method, req.path), req.ip, this.now());
 
     const adm = /^\/admin\/([a-z2-7]{26})(\/[a-z0-9/]*)?$/.exec(path);
     if (adm) return this.adminRoute(req, adm[1], adm[2] ?? '');
@@ -303,6 +305,11 @@ export class App {
   }
 
   /** Darf dieser Zugang eine Ziehung speichern? Vorabprüfung, bevor ein großer Körper gelesen wird (2.15). */
+  /** Ist das Limit dieser Adresse schon erschöpft? Vor dem Lesen des Körpers geprüft, ohne zu zählen. */
+  exhausted(method, path, ip) {
+    return this.limiter.exceeded(requestAction(method, path), ip, this.now());
+  }
+
   drawAllowed(auth, roundId) {
     try {
       const round = this.adminRound({ auth }, roundId);

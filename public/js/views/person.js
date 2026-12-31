@@ -1,4 +1,4 @@
-import { h, toast, errorBox, actionButton, noteLine, announce as say } from '../lib/dom.js';
+import { h, toast, errorBox, actionButton, noteLine, announce as say, currentPage } from '../lib/dom.js';
 import * as M from '../lib/model.js';
 import { saveLink, removeLink, findLink, updateLink } from '../lib/store.js';
 import { shareBar } from '../lib/share.js';
@@ -177,12 +177,17 @@ function nowCard(steps, message, ...rest) {
 }
 
 export async function renderPerson(root, pctx) {
+  // Wechselt jemand die Seite, während hier noch geladen wird, darf diese Runde nicht mehr über die neue Seite malen
+  const startedOn = currentPage();
+  const left = () => currentPage() !== startedOn;
   setTitle(t('Wichtelrunde'));
   mount(root, loading());
   let data;
   try {
     data = await M.loadMe(pctx);
+    if (left()) return;
   } catch (e) {
+    if (left()) return;
     if (e.status === 404) {
       removeLink({ kind: 'p', roundId: pctx.roundId, pid: pctx.pid });
       mount(root, page(
@@ -206,7 +211,7 @@ export async function renderPerson(root, pctx) {
   // auf dem die Einladung angenommen wurde, bis dort „gesichert“ bestätigt ist.
   saveLink({ ...(known || { confirmed: true }), ...key, fragment, title: meta.title, who: name, eventDate: round.eventDate });
   setTitle(meta.title);
-  const reload = () => renderPerson(root, pctx);
+  const reload = () => (left() ? undefined : renderPerson(root, pctx));
   const stored = findLink(key);
   const justClaimed = sessionStorage.getItem('zw.justClaimed') === pctx.pid;
   const justRecovered = sessionStorage.getItem('zw.justRecovered') === pctx.pid;
@@ -328,6 +333,7 @@ export async function renderPerson(root, pctx) {
   }, t('Von diesem Gerät entfernen'));
 
   const drawPart = await personDrawSection({ pctx, data, reload });
+  if (left()) return;
   const { cards, post, facts } = drawPart;
   const steps = nextSteps({ round, me, confirmed, budget: meta.budget, teams: data.teams, myTeam: data.myTeam, giftDone: data.giftDone });
   // Offene Fragen in der Wichtelpost (2.14): ganz oben in „Was jetzt?“, mit Sprung zum Antwortfeld

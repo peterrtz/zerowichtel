@@ -36,7 +36,7 @@ export const PAD = {
   qown: [1024, 4416],
   qownanon: [1024, 4416],
   qa: [1024, 4416],
-  ann: [1024, 5952],
+  ann: [1024, 6144],
 };
 
 /** Zielgröße für len Byte einer Feldart. Unbekannte Feldart oder schon über der Höchstgröße: unverändert. */

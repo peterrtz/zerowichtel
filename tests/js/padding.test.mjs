@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as C from '../../public/js/lib/crypto.js';
+import { ANNOUNCE_MAX } from '../../public/js/lib/announce.js';
 import { PAD, paddedSize, padBytes, commonSize } from '../../public/js/lib/padding.js';
 import { AAD, LIMITS, TEAM_LIMITS, WISH_LIMITS } from '../../public/js/lib/model.js';
 
@@ -46,6 +47,8 @@ test('Stufen: Mindestgröße, Verdopplung, Deckel; darüber und unbekannt unver�
 
 test('längste erlaubte Eingaben passen in die größte Stufe', () => {
   const size = (v) => new TextEncoder().encode(JSON.stringify(v)).length;
+  // Nachricht an alle: Zeichen werden nach Codepunkten gezählt, ein Emoji sind 4 Byte
+  assert.ok(size({ v: 1, text: '🎄'.repeat(ANNOUNCE_MAX), todos: true }) <= PAD.ann[1]);
   const wide = '€'.repeat(LIMITS.name); // 3 Byte je Zeichen
   const id = C.newId();
   assert.ok(size(wide) <= PAD.name[1]);

@@ -1,5 +1,5 @@
 # Release-Entwurf zu einem Versions-Tag (v2.15.0): testen, Paket bauen, Prüfsumme und Text aus dem CHANGELOG.
-# Veröffentlicht wird von Hand – danach ist das Release unveränderlich.
+# Veröffentlicht wird von Hand.
 name: Release-Entwurf
 
 on:
@@ -10,10 +10,30 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Testen und bauen
+  test:
+    name: Testen
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Der Tag muss auf main liegen
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run test:all
+
+  # Eigener Job mit frischem Stand und ohne npm-Pakete: Eine manipulierte Test-Abhängigkeit kommt so nicht ins Paket.
+  package:
+    name: Paket bauen
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -21,9 +41,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: npm ci --ignore-scripts
-      - run: npm run test:all
-      - run: npm run release
+          package-manager-cache: false
+      - run: node bin/release.mjs
       - name: Beschreibung erzeugen (bricht ab, wenn Tag, Version und CHANGELOG nicht zusammenpassen)
         env:
           TAG: ${{ github.ref_name }}
@@ -37,10 +56,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Schreibrechte nur hier: Dieser Job führt weder Projektcode noch Abhängigkeiten aus.
+  # Schreibrechte nur hier: Dieser Job führt keinen Code aus dem Repository aus.
   draft:
     name: Entwurf anlegen
-    needs: build
+    needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
