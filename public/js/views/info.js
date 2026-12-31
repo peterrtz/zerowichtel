@@ -8,7 +8,7 @@ import { page, card, mount, setTitle, notice, loading } from './common.js';
 import { t, lang } from '../lib/i18n.js';
 
 const MISSING = '[in config.json unter „operator“ eintragen]';
-const STAND = '20. November 2026';
+const STAND = '31. Dezember 2026';
 
 function operatorBlock(op) {
   const lines = [op.name, op.street, op.city].map((x) => x || null);
@@ -108,6 +108,7 @@ function privacy(info) {
     card('10. Grenzen, offen benannt',
       h('ul', null,
         h('li', null, 'Der Betreiber sieht Zeitpunkte von Zugriffen und könnte daraus Vermutungen ableiten.'),
+        h('li', null, 'Inhalte werden vor dem Verschlüsseln auf feste Größen aufgefüllt, damit ihre Länge nichts über Namen oder Zuordnung verrät. Der Betreiber sieht noch die grobe Größenordnung längerer Texte und die Größe von Fotos. Bei Ziehungen, die vor Version 2.15 entstanden sind, lässt sich aus der Länge die Namenslänge der beschenkten Person ablesen, bis neu ausgelost oder die Runde gelöscht wird.'),
         h('li', null, 'Wer einen Link oder Wiederherstellungscode besitzt, hat Zugang – bitte wie einen Schlüssel behandeln.'),
         h('li', null, 'Die Ziehung läuft im Browser der Organisator:in; mit Entwicklerwerkzeugen ließe sie sich dort mitschneiden.'),
         h('li', null, 'Wer den Server kontrolliert, könnte veränderten Programmcode ausliefern. Deshalb ist ZeroWichtel Open Source, und zu jeder Version werden Prüfsummen veröffentlicht.'))),
@@ -155,12 +156,12 @@ function accessibility(info) {
         h('li', null, 'Helles und dunkles Design (Sonne/Mond oben rechts), standardmäßig wie das Gerät eingestellt.'),
         h('li', null, 'Schriftgrößen folgen der Einstellung des Geräts bzw. Browsers.'),
         h('li', null, '„Zum Inhalt springen“ für Tastatur und Screenreader; nach jedem Seitenwechsel steht der Fokus auf der Überschrift.'),
-        h('li', null, 'Fehlermeldungen werden sofort angesagt und bleiben stehen, bis du sie schließt. Fehlerhafte Felder sind markiert.'),
+        h('li', null, 'Rückmeldungen stehen direkt unter dem Knopf, werden angesagt und verschwinden nicht nach Ablauf einer Zeit; Fehler bleiben stehen, bis du es erneut versuchst. Schwebende Hinweise ohne zugehörigen Knopf pausieren bei Maus oder Fokus, schwebende Fehlermeldungen schließt du selbst. Fehlerhafte Felder sind markiert.'),
         h('li', null, 'Schaltflächen auf Touch-Geräten mindestens 44 × 44 Pixel.'),
         h('li', null, 'Weniger Bewegung, wenn das Gerät „Bewegung reduzieren“ eingestellt hat; Würfel ohne Animation.'),
         h('li', null, 'Codes und Links gibt es immer auch als Text, nicht nur als QR-Code.'),
         h('li', null, 'Hintergrundmusik startet nie von selbst und lässt sich jederzeit mit dem Notensymbol oben rechts ausschalten.'),
-        h('li', null, 'Schneefall ist aus, bis du ihn einschaltest, und erscheint nie bei „Bewegung reduzieren“. Das Auspacken der Zuordnung kommt dann ohne Animation aus.'),
+        h('li', null, 'Schneefall ist aus, bis du ihn mit dem Schneeflocken-Symbol oben rechts einschaltest, und erscheint nie bei „Bewegung reduzieren“. Das Auspacken der Zuordnung kommt dann ohne Animation aus.'),
         h('li', null, 'Die App gibt es auf Deutsch und Englisch (Umschalter im Fußbereich); die Rechtstexte nur auf Deutsch.'))),
     card('Bekannte Einschränkungen',
       h('ul', null,

@@ -5,55 +5,32 @@ import { h, add, clear } from '../lib/dom.js';
 import { t, tn } from '../lib/i18n.js';
 import { calendarDaysUntil, formatDate, euro } from '../lib/dates.js';
 import { rollIdeaItem, adventTip, loadIdeas, AGE_GROUPS } from '../lib/ideas.js';
-import { reducedMotion, snowWanted, setSnowWanted, startSnow, stopSnow, snowRunning } from '../lib/snow.js';
+import { offerSnow, withdrawSnow, reducedMotion } from '../lib/snow.js';
 
 // ---------- Countdown
 
-/** Countdown bis zum Wichteldatum; im Advent zusätzlich ein Türchen mit Tipp. Nach dem Termin: null. */
-export function countdownCard(round, now = new Date()) {
+/** Countdown bis zum Wichteldatum als Zeile unter dem Titel; im Advent darunter ein Türchen mit Tipp. Danach: null. */
+export function countdownLine(round, now = new Date()) {
   const days = calendarDaysUntil(round.eventDate, now.getTime());
   if (days < 0) {
-    stopSnow();
+    withdrawSnow();
     return null;
   }
-  const big = days === 0 ? t('Heute!') : String(days);
   const wichteln = round.mode === 'wichteln';
   const text = days === 0
     ? (wichteln ? t('Heute ist Bescherung.') : t('Heute ist Spieleabend.'))
     : wichteln
       ? tn(days, 'Noch {n} Tag bis zur Bescherung.', 'Noch {n} Tage bis zur Bescherung.')
       : tn(days, 'Noch {n} Tag bis zum Spieleabend.', 'Noch {n} Tage bis zum Spieleabend.');
-
   const advent = now.getMonth() === 11 && now.getDate() <= 24 ? now.getDate() : null;
-  const door = advent
-    ? h('div', { class: 'advent' },
-      h('span', { class: 'advent-door', 'aria-hidden': 'true' }, String(advent)),
-      h('p', null, h('strong', null, t('Türchen {n}:', { n: advent })), ' ', adventTip(advent)))
-    : null;
-
-  let snow = null;
-  if (reducedMotion()) {
-    stopSnow();
-  } else {
-    if (snowWanted()) startSnow();
-    else stopSnow();
-    snow = h('button', { type: 'button', class: 'btn btn-small btn-ghost snow-toggle', 'aria-pressed': String(snowRunning()) }, t('Schneefall'));
-    snow.addEventListener('click', () => {
-      const on = !snowRunning();
-      setSnowWanted(on);
-      if (on) startSnow(); else stopSnow();
-      snow.setAttribute('aria-pressed', String(on));
-    });
-  }
-
-  return h('section', { class: 'card countdown' },
-    h('div', { class: 'countdown-row' },
-      h('span', { class: ['countdown-num', days === 0 && 'countdown-today'], 'aria-hidden': 'true' }, big),
-      h('div', null,
-        h('p', { class: 'countdown-text' }, text),
-        h('p', { class: 'hint' }, formatDate(round.eventDate)))),
-    door,
-    snow ? h('div', { class: 'countdown-actions' }, snow) : null);
+  offerSnow();
+  return h('div', { class: 'countdown' },
+    h('p', { class: 'countdown-line' }, h('strong', null, text), days === 0 ? null : ` ${formatDate(round.eventDate)}`),
+    advent
+      ? h('div', { class: 'advent' },
+        h('span', { class: 'advent-door', 'aria-hidden': 'true' }, String(advent)),
+        h('p', null, h('strong', null, t('Türchen {n}:', { n: advent })), ' ', adventTip(advent)))
+      : null);
 }
 
 // ---------- Enthüllungsmoment

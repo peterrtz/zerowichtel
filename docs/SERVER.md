@@ -7,7 +7,7 @@ Der Server ist ein einzelner Node.js-Prozess (≥ 24.7) ohne npm-Pakete. Er lief
 | Datei | Aufgabe |
 | --- | --- |
 | `server/main.mjs` | Einstieg und Kommandozeile (`serve`, `check`, `codes`, `open`, `admin`, `cleanup`, `backup`); Hintergrundlauf jede Minute; Neuladen der Konfiguration (Dateiänderung oder `SIGHUP`) |
-| `server/http.mjs` | HTTP-Server: HTTPS-Weiterleitung, Sicherheitsheader, Anfragekörper (max. 64 KiB), statische Dateien aus dem Speicher (gzip), Weitergabe an die API |
+| `server/http.mjs` | HTTP-Server: HTTPS-Weiterleitung, Sicherheitsheader, Anfragekörper (max. 64 KiB; Ausnahmen siehe „Größe der Anfragen“), statische Dateien aus dem Speicher (gzip), Weitergabe an die API |
 | `server/app.mjs` | Alle API-Endpunkte; Prüfung von Rechten, Status und Fristen |
 | `server/validate.mjs` | `HttpError`, Eingabeprüfung (`V.id`, `V.ct`, …), JSON-Lesen mit denselben Regeln wie PHP `json_decode` (nur Ganzzahlen, max. 15 Ebenen, gültiges UTF-8) |
 | `server/db.mjs` | SQLite über `node:sqlite`: Pragmas (WAL, `secure_delete`, `foreign_keys`), Schema-Migrationen v1–v14, nur additiv (v5: Gruppenlink, Sprache der Runde, Rätselhinweise; v6: `rounds.without_code`; v7: `rounds.teams_ct`, `participants.team_ct`, `mailboxes.wish_rev`; v8: `participants.done_ct`; v9: `rounds.q_mode`, `q_pub`, `q_anon_hash`, Tabelle `questions`; v10: `rounds.org_email_ct`, `org_email_view_ct`, `q_notified_rowid`, `q_notified_day`; v11: `participants.wish_frozen_at`, `wish_unlock_req`, `mailboxes.wish_frozen_at`; v12: `participants.mix_ct`; v13: `rounds.album_mode`, `album_pdf`, Tabelle `photos`; v14: Tabelle `announcements`, `rounds.ann_mail_req`, `ann_mail_done`, `ann_mail_day`, `questions.deleted`), Transaktionen mit `BEGIN IMMEDIATE` |
@@ -28,9 +28,23 @@ Der Server ist ein einzelner Node.js-Prozess (≥ 24.7) ohne npm-Pakete. Er lief
 ## Ablauf einer Anfrage
 
 1. `http.mjs`: ohne `X-Forwarded-Proto: https` → 301 auf `base_url` (nur wenn `base_url` mit `https://` beginnt).
-2. `/api/…`: Körper lesen (413 über 64 KiB), JSON prüfen (400 `bad_json`), Client-IP (bei `client_ip_header` der letzte Eintrag – den setzt der eigene Reverse Proxy, alles davor kann der Client mitschicken), `X-ZW-Auth`.
+2. `/api/…`: Körper lesen (413 über der Grenze, siehe unten), JSON prüfen (400 `bad_json`), Client-IP (bei `client_ip_header` der letzte Eintrag – den setzt der eigene Reverse Proxy, alles davor kann der Client mitschicken), `X-ZW-Auth`.
 3. `app.mjs`: ggf. Aufräumen (`lazy_cleanup`), Rate-Limit `read` (GET) bzw. `write`, Endpunkt suchen, Antwort `{status, data}`.
 4. Antwort: JSON mit `Cache-Control: no-store` und strikter CSP; Fehler immer als `{ "error": "<code>", "message": "<deutscher Text>" }`.
+
+### Größe der Anfragen
+
+| Anfrage | Grenze | Bedingung |
+| --- | --- | --- |
+| alle übrigen | 64 KiB | – |
+| `PUT /rounds/{id}/draw` | 512 KiB (ab 2.15) | gültiger Admin-Zugang genau dieser Runde, Wichteln, Status `offen` oder `gezogen` – bei Teams steckt die Mitgliederliste in jeder Zuordnung |
+| `POST /me/photos` | 1,1 MB | gültiger Teilnehmerzugang, Zusage, Adventsalbum eingeschaltet |
+
+Die Bedingung prüft der Server vor dem Lesen; ohne sie gelten 64 KiB. Ein Reverse Proxy davor muss mindestens 1,1 MB durchlassen.
+
+### Länge der Chiffretexte
+
+Der Browser füllt den Klartext vor dem Verschlüsseln mit Leerzeichen auf (ab 2.15, `public/js/lib/padding.js`, Größen je Feldart in `PAD`). Der Server braucht dafür nichts zu wissen; die Höchstgrößen liegen unter seinen Feldgrenzen (`L` in `app.mjs`, geprüft in `tests/js/padding.test.mjs`). `JSON.parse` überliest die Leerzeichen, deshalb gibt es kein neues Format. Ausgenommen sind die Bilddaten der Fotos.
 
 Statische Dateien: aus `public/` beim Start geladen; versteckte Pfade (außer `/.well-known/`) → 403; `index.html` und `sw.js` mit `Cache-Control: no-cache`, sonst `Last-Modified`/304.
 
@@ -124,3 +138,5 @@ Schema (`user_version` 4), Token-Hashes, Organisator-Codes, Argon2id-Hashes (PHC
 ## Testhaken
 
 Nur mit `ZW_TEST_CLOCK=1` wertet `zw serve` den Header `X-ZW-Test-Now` als Uhrzeit aus (für die API-Testsuite). In Produktion nie setzen.
+
+Für die Browser-Tests an festen Tagen (`npm run test:dates`) gibt es im Produktivcode keinen Schalter: `tests/helpers/fake-date.mjs` verschiebt die Uhr von außen (`NODE_OPTIONS=--import`, `ZW_FAKE_OFFSET`).

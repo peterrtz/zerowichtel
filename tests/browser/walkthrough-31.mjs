@@ -61,6 +61,8 @@ async function clickText(page, label, within = 'body') {
   }, label, within);
   if (!ok) throw new Error(`Kein Element „${label}“`);
 }
+/** Eingeklappte Karten um ein Element aufklappen (seit 2.15 steht Nebensächliches unter „Mehr zu dieser Runde“). */
+const unfold = (page, sel) => page.$eval(sel, (el) => { for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; });
 async function step(name, fn) {
   steps++;
   await fn();
@@ -136,6 +138,7 @@ try {
   });
 
   const upload = async (page, file, caption) => {
+    await unfold(page, '#album-file'); // eingeklappt, seit 2.15
     const input = await page.$('#album-file');
     await input.uploadFile(join(FIX, file));
     await page.waitForFunction(() => document.querySelector('#adventsalbum .album-stage')?.textContent.length > 0, { timeout: 15000 });
@@ -251,10 +254,14 @@ try {
     await axe(b, 'Adventsalbum');
   });
 
-  await step('Cleo hat noch nicht zugesagt: sieht nur den Hinweis, keine Fotos', async () => {
+  await step('Cleo hat noch nicht geantwortet: kein Album auf der Seite (2.15); nach der Absage nur der Hinweis, keine Fotos', async () => {
     const c = pages.Cleo;
     await c.bringToFront();
     await c.reload();
+    await waitText(c, 'Mehr zu dieser Runde');
+    if (await c.$('#adventsalbum')) problems.push('Album vor der Antwort auf der Seite');
+    await clickText(c, 'Diesmal raus');
+    await waitText(c, 'Deine Antwort: raus');
     await waitText(c, 'Das Adventsalbum der Runde sehen alle, die zugesagt haben.');
     if (await c.$('#adventsalbum .album-thumb')) problems.push('Cleo sieht Fotos');
   });
@@ -391,7 +398,7 @@ try {
         }
       }
       await a.evaluate(() => document.querySelector('dialog.pdf-dialog')?.close());
-      if (!file) { problems.push(`${layout}: keine PDF heruntergeladen ${await a.evaluate(() => [...document.querySelectorAll('.toast')].map((x) => x.textContent).join(' | '))}`); continue; }
+      if (!file) { problems.push(`${layout}: keine PDF heruntergeladen ${await a.evaluate(() => [...document.querySelectorAll('.toast, .action-note')].map((x) => x.textContent).join(' | '))}`); continue; }
       const path = join(DL, file);
       const renamed = join(DL, `run${n}-${layout}.pdf`);
       execFileSync('mv', [path, renamed]);

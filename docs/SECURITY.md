@@ -5,6 +5,7 @@
 | Angreifer | Ziel | Schutz |
 | --- | --- | --- |
 | Neugieriger Betreiber / kopierte Datenbank | Namen, Wünsche, Zuordnung lesen | Zero-Knowledge: Inhalte nur als Chiffretext (AES-256-GCM, X25519); Schlüssel nur im URL-Fragment |
+| Neugieriger Betreiber / kopierte Datenbank | aus der Länge von Chiffretexten auf Namen oder Zuordnung schließen | Auffüllen auf feste Größen je Feldart vor dem Verschlüsseln (ab 2.15): Namen und Zuordnungen immer gleich lang, Team-Zuordnungen einer Ziehung untereinander gleich lang |
 | Kopierte Datenbank | E-Mail-Adressen lesen | XChaCha20-Poly1305 mit Serverschlüssel aus `config.json` (liegt nicht in der DB); ebenso das TOTP-Geheimnis des Admin-Bereichs |
 | Organisator:in | erfahren, wer wen beschenkt | Zuordnung wird pro Person versiegelt und im Speicher verworfen. **Grenze:** Mitschneiden mit Entwicklerwerkzeugen im eigenen Browser ist nicht verhinderbar. |
 | Beschenkte:r | Identität des Wichtels herausfinden | Beschenkte:r erhält nur Paarschlüssel M und r-Token, nie die ID des Wichtels |
@@ -21,6 +22,8 @@
 ## Restrisiken (bewusst akzeptiert)
 
 - Zugriffsmuster (Zeitpunkte, IP beim Hoster) sind für den Betreiber sichtbar. Ab 1.2 sieht die Organisator:in außerdem, ob jemand seine Seite nach der Ziehung geöffnet hat (ja/nein) – das verrät keine Zuordnung.
+- Größen: Wünsche, Nachrichten und andere längere Texte werden in Stufen (Verdopplung) aufgefüllt; ihre grobe Größenordnung bleibt sichtbar. Fotos werden nicht aufgefüllt, der Server kennt ihre Größe.
+- Ziehungen, die mit 2.14.1 oder älter entstanden sind, behalten ihre alte Länge: Der Server kann daraus die Namenslänge der beschenkten Person ablesen – bis neu ausgelost oder die Runde gelöscht wird.
 - Direktlinks in Mails (`#zu/<Personen-ID>`) enthalten kein Geheimnis; die Personen-ID allein öffnet nichts.
 - Wer einen persönlichen Link oder Wiederherstellungscode hat, hat Zugang.
 - Beim Versand eines Links per E-Mail passiert dieser den Server und den Mailanbieter (Entscheidung 1.1 A).
@@ -41,7 +44,8 @@
 | End-to-End, Datenbank frei von Klartext, nach dem Löschen keine Spur der Runde | `tests/e2e/*.mjs` |
 | Feindliche Inhalte (HTML, `javascript:`-Links) | `tests/ui/hostile.mjs` |
 | Kein `innerHTML`/`eval` im Code, UI-Durchlauf | `tests/ui/smoke.mjs` |
-| Echte Browser-Durchläufe M1–M4, Admin-Bereich, Erinnerungen, Barrierefreiheit | `tests/browser/*.mjs` |
+| Auffüllen: gleiche Längen, Höchstgrößen unter den Servergrenzen, alte und neue Daten lesbar | `tests/js/padding.test.mjs`, aus Sicht des Servers in `tests/e2e/draw-flow.mjs` |
+| Echte Browser-Durchläufe M1–M4, Admin-Bereich, Erinnerungen, Barrierefreiheit | `tests/browser/*.mjs`, an festen Tagen mit `tests/browser/fixed-date.mjs` |
 
 ## Sicherheitslücken melden
 

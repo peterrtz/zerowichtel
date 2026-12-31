@@ -117,13 +117,16 @@ try {
 
   await step('Handy öffnet den Link: beide Geräte speichern, Laptop legt fest', async () => {
     await phone.goto(link);
-    await waitText(phone, 'Speichern & festlegen');
+    await waitText(phone, 'Wünsche speichern');
+    // 2.15: Festlegen gibt es erst, wenn etwas gespeichert ist
+    if (await phone.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent === 'Wünsche festlegen …'))) problems.push('„Wünsche festlegen …“ vor dem ersten Speichern');
     await phone.evaluate(() => { const ta = document.querySelector('.wish-item textarea'); ta.value = 'Ein gutes Buch'; ta.dispatchEvent(new Event('input', { bubbles: true })); });
     await clickText(phone, 'Wünsche speichern');
     await waitText(phone, 'Wünsche gespeichert.');
+    await waitText(phone, 'Wünsche festlegen …');
     await laptop.reload();
-    await waitText(laptop, 'Speichern & festlegen');
-    await clickText(laptop, 'Speichern & festlegen');
+    await waitText(laptop, 'Wünsche festlegen …');
+    await clickText(laptop, 'Wünsche festlegen …');
     await waitText(laptop, 'Wünsche gespeichert und festgelegt.');
     await phone.reload();
     await waitText(phone, 'Kleine Korrekturen sind noch bis');

@@ -228,7 +228,7 @@ try {
     await waitText(erna, 'Deine Wünsche');
     await erna.type('.wish-item textarea', 'Ein Kreuzworträtselheft mit großer Schrift');
     await clickText(erna, 'Wünsche speichern');
-    await erna.waitForFunction(() => document.querySelector('.toast')?.textContent.includes('gespeichert'), { polling: 100 });
+    await erna.waitForFunction(() => document.querySelector('.wish-editor .action-note')?.textContent.includes('gespeichert'), { polling: 100 });
     const giverName = Object.keys(reveal).find((k) => reveal[k] === 'Erna');
     const g = pages[giverName];
     await g.bringToFront();

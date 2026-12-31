@@ -59,6 +59,7 @@ loeschfristen:
 | Bereich | Maßnahme |
 | --- | --- |
 | Vertraulichkeit | Ende-zu-Ende-Verschlüsselung im Browser (AES-256-GCM, X25519, HKDF-SHA-256); Schlüssel nur im URL-Fragment; E-Mail-Adressen mit Serverschlüssel (XChaCha20-Poly1305) |
+| Vertraulichkeit (Längen) | Ab 2.15 Auffüllen auf feste Größen je Feldart vor dem Verschlüsseln, damit die Länge weder Namen noch Zuordnung verrät. Sichtbar bleiben die grobe Größenordnung längerer Texte und die Größe von Fotos. Ziehungen aus 2.14.1 oder älter behalten ihre alte Länge bis zur Neuauslosung oder Löschung der Runde |
 | Zugangskontrolle (Betreiber) | Admin-Bereich standardmäßig aus; Masterpasswort (Argon2id) + TOTP, Sperre nach Fehlversuchen, Einrichtung nur per Konsole; sieht keine Rundeninhalte |
 | Zugangskontrolle | Keine Passwörter für Teilnehmende; 128-Bit-Zufallstokens, nur als SHA-256-Hash gespeichert; Vergleich zeitkonstant; Einladungen einmalig |
 | Transport | HTTPS mit HSTS; Rechte über eigenen Header, keine Cookies |

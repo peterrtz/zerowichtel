@@ -2,7 +2,7 @@
 // Breite Bildschirme: senkrechte Leiste am rechten Rand, Beschriftung bei Hover/Fokus.
 // Schmale Bildschirme: runder Knopf unten rechts, klappt eine Liste mit Icons und Beschriftung auf.
 // Abschnitte melden sich mit data-nav="schlüssel" an (navTarget); das Menü zeigt nur, was auf der Seite steht.
-import { h, svg } from '../lib/dom.js';
+import { h, svg, openFold } from '../lib/dom.js';
 import { t } from '../lib/i18n.js';
 
 // Eigene Linien-Icons (24 × 24, Kontur), keine Fremdgrafiken
@@ -11,6 +11,8 @@ const P = {
   zugang: 'M14.5 9.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM13.2 12.7 20 19.5M17 16.5l2-2M15 14.5l1.5-1.5',
   zusage: 'M4 12.5 9.5 18 20 6.5',
   wichtel: 'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-1.5-3-5-3.5-5.5-1.5S9.5 7 12 7Zm0 0c1.5-3 5-3.5 5.5-1.5S14.5 7 12 7Z',
+  wuensche: 'M6 4h12v16H6zM9 8.5h6M9 12h6M9 15.5h4',
+  team: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20c.5-3.5 3-5.5 6.5-5.5s6 2 6.5 5.5M16 4.5a3.3 3.3 0 0 1 0 6.4M18 14.8c2 .7 3.3 2.4 3.5 5.2',
   fragen: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9.3 9.3a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.3-2.7 4M12 17.3v.2',
   album: 'M4 7h3.5L9 5h6l1.5 2H20v12H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z',
   mixtape: 'M3 6h18v12H3zM7 18l1.5-3h7l1.5 3M8.5 11.5a1.5 1.5 0 1 0 0-.01M15.5 11.5a1.5 1.5 0 1 0 0-.01M10 11.5h4',
@@ -35,12 +37,15 @@ const LABELS = {
   zugang: 'Zugang sichern',
   zusage: 'Zusage',
   nachricht: 'Nachricht der Organisator:in',
-  wichtel: 'Dein Wichtel und Wünsche',
+  wichtel: 'Dein Wichtel',
+  wuensche: 'Deine Wünsche',
+  team: 'Dein Team',
   post: 'Wichtelpost',
   fragen: 'Rückfragen',
   album: 'Adventsalbum',
   mixtape: 'Wichtel-Mixtape',
   infos: 'Eckdaten',
+  details: 'Details zur Runde',
   email: 'E-Mail',
   schrott: 'Schrottwichtel-Würfel',
   teilnehmende: 'Teilnehmende',
@@ -57,7 +62,7 @@ const icon = (key) => svg('svg', { viewBox: '0 0 24 24', width: 22, height: 22, 
 
 /** Abschnitt fürs Sprungmenü anmelden. */
 export function navTarget(el, key) {
-  if (el && el.dataset) el.dataset.nav = key;
+  if (el && el.dataset && key) el.dataset.nav = key;
   return el;
 }
 
@@ -113,6 +118,7 @@ export function sectionNav(root) {
   if (targets.length < 4) return null;
 
   const jump = (el) => {
+    openFold(el);
     el.setAttribute('tabindex', '-1');
     el.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
     el.focus({ preventScroll: true });

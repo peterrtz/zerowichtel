@@ -59,6 +59,8 @@ async function clickText(page, label, within = 'body') {
   }, label, within);
   if (!ok) throw new Error(`Kein Element „${label}“`);
 }
+/** Eingeklappte Karten um ein Element aufklappen (seit 2.15 steht Nebensächliches unter „Mehr zu dieser Runde“). */
+const unfold = (page, sel) => page.$eval(sel, (el) => { for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; });
 async function step(name, fn) {
   steps++;
   await fn();
@@ -140,6 +142,7 @@ try {
   const QB = 'Darf man auch Gutscheine verschenken oder lieber nicht?';
   await step('Anna fragt mit Namen, Benedikt anonym; 700 Zeichen sind die Grenze', async () => {
     const a = pages.Anna;
+    await unfold(a, '#q-text');
     await a.type('#q-text', QA);
     await clickText(a, 'Frage senden');
     await waitText(a, 'Frage gesendet.');
@@ -147,6 +150,7 @@ try {
     const b = pages.Benedikt;
     await b.reload();
     await waitText(b, 'Anonym fragen');
+    await unfold(b, '#q-text');
     await b.$eval('#q-text', (el) => { el.value = 'x'.repeat(701); el.dispatchEvent(new Event('input')); });
     await waitText(b, '701 von 700 Zeichen');
     await clickText(b, 'Frage senden');
@@ -221,7 +225,7 @@ try {
     if (JSON.stringify(rows) !== JSON.stringify([{ anon: 0, noown: 0, nothread: 1 }, { anon: 1, noown: 0, nothread: 0 }])) problems.push(`Fragen-Zeilen: ${JSON.stringify(rows)}`);
   });
 
-  await step('Auslosen; Zeitleiste zeigt bei „Zusagen“ den Tag der Auslosung', async () => {
+  await step('Auslosen; eigene Zeitleiste: Zusage und Ziehung erledigt, nächster Schritt sind die Wünsche', async () => {
     await admin.reload();
     await waitText(admin, 'Teilnehmende');
     await clickText(admin, 'Jetzt auslosen');
@@ -230,10 +234,17 @@ try {
     await a.bringToFront();
     await a.reload();
     await waitText(a, 'Mein Geschenk ist besorgt und verpackt');
-    const dates = await a.$$eval('.tl-step', (li) => li.map((x) => [x.querySelector('.tl-label').textContent, x.querySelector('.tl-date')?.textContent ?? '']));
-    const labels = dates.map((d) => d[0]);
-    if (labels.join('|') !== 'Zusagen|Auslosen|Wünsche|Geschenk besorgen|Bescherung|Raten und Danke sagen|Löschung') problems.push(`Zeitleiste: ${labels.join('|')}`);
-    if (dates[0][1] !== dates[1][1]) problems.push(`Zusagen-Datum ${dates[0][1]} ≠ Auslosung ${dates[1][1]}`);
+    const tl = await a.evaluate(() => ({
+      steps: [...document.querySelectorAll('.tl-own .tl-step')].map((x) => `${x.querySelector('.tl-label').textContent}${x.classList.contains('tl-done') ? ' ✓' : ''}`).join('|'),
+      done: document.querySelector('.tl-finished > summary')?.textContent,
+      next: document.querySelector('.tl-own .tl-next')?.dataset.step,
+      chip: document.querySelector('.tl-own .tl-next .tl-chip')?.textContent,
+    }));
+    if (tl.steps !== 'Zusagen ✓|Auslosen ✓|Wünsche|Geschenk besorgen|Bescherung|Raten und Danke sagen|Löschung') problems.push(`Zeitleiste: ${tl.steps}`);
+    if (!/2 Schritte erledigt/.test(tl.done ?? '') || tl.next !== 'wuensche' || tl.chip !== 'Dein nächster Schritt') problems.push(`Nächster Schritt: ${JSON.stringify(tl)}`);
+    // Zeitleiste der Runde (Verwaltung): bei früher Auslosung steht bei „Zusagen“ deren Tag, nicht die spätere Frist
+    const dates = await admin.$$eval('.timeline .tl-step', (li) => li.map((x) => [x.querySelector('.tl-label').textContent, x.querySelector('.tl-date')?.textContent ?? '']));
+    if (dates[0]?.[0] !== 'Zusagen' || dates[1]?.[0] !== 'Auslosen' || !dates[0][1] || dates[0][1] !== dates[1][1]) problems.push(`Verwaltung: Zusagen-Datum ≠ Auslosung: ${JSON.stringify(dates.slice(0, 2))}`);
   });
 
   await step('Anna hakt „Geschenk besorgt und verpackt“ ab – bleibt nach Neuladen, nur für sie', async () => {
@@ -271,15 +282,20 @@ try {
     const c = pages.Cleo;
     await c.bringToFront();
     await c.reload();
-    await waitText(c, 'Speichern & festlegen');
+    await waitText(c, 'Wünsche speichern');
+    if (await c.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent === 'Wünsche festlegen …'))) problems.push('„Wünsche festlegen …“ vor dem ersten Speichern');
     await c.type('.wish-item textarea', 'Ein Puzzle mit 1000 Teilen');
-    await clickText(c, 'Speichern & festlegen');
+    if (await c.$eval('.wish-status', (e) => e.textContent) !== 'Änderungen noch nicht gespeichert.') problems.push('Stand zeigt offene Änderungen nicht an');
+    await clickText(c, 'Wünsche speichern');
+    await waitText(c, 'Wünsche gespeichert.');
+    if (!/^Gespeichert – Stand/.test(await c.$eval('.wish-status', (e) => e.textContent))) problems.push('Stand nach dem Speichern fehlt');
+    await clickText(c, 'Wünsche festlegen …');
     await waitText(c, 'Wünsche gespeichert und festgelegt.');
     await waitText(c, 'Kleine Korrekturen sind noch bis');
     await waitText(c, 'Deine Wünsche sind festgelegt – dein Wichtel sieht das und kann schon loslegen.');
     const wishDone = await c.evaluate(() => [...document.querySelectorAll('.tl-step')].find((x) => x.textContent.includes('Wünsche')).classList.contains('tl-done'));
     if (!wishDone) problems.push('Zeitleiste: Wünsche nach dem Festlegen nicht erledigt');
-    if (await c.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent === 'Speichern & festlegen'))) problems.push('„Speichern & festlegen“ nach dem Festlegen noch da');
+    if (await c.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent === 'Wünsche festlegen …'))) problems.push('„Wünsche festlegen …“ nach dem Festlegen noch da');
     await shotCard(c, 'Deine Wünsche', 'wuensche-festgelegt');
     await axe(c, 'Wünsche festgelegt');
     // Wichtel von Cleo finden
@@ -298,7 +314,7 @@ try {
     await waitText(admin, 'Festlegung aufgehoben.');
     await c.bringToFront();
     await c.reload();
-    await waitText(c, 'Speichern & festlegen');
+    await waitText(c, 'Wünsche festlegen …');
     await giver.bringToFront();
     await giver.reload();
     await waitText(giver, 'Ein Puzzle mit 1000 Teilen');

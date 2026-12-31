@@ -86,7 +86,7 @@ try {
   await jule.type('.wish-item input[type="url"]', 'https://example.org/notizbuch');
   await jule.type('textarea[placeholder^="z. B. bitte keine"]', 'Keine Tassen');
   await clickText(jule, 'Wünsche speichern');
-  await jule.waitForFunction(() => document.querySelector('.toast')?.textContent.includes('gespeichert'), { polling: 100 });
+  await jule.waitForFunction(() => document.querySelector('.wish-editor .action-note')?.textContent.includes('gespeichert'), { polling: 100 });
   await shot(jule, 'wuensche-vorher');
 
   // Admin: Untergruppe Jule+Malte, dann auslosen

@@ -70,6 +70,32 @@ export function startSnow() {
   frame = requestAnimationFrame(tick);
 }
 
+const button = () => document.getElementById('snow-toggle');
+
+/** Schalter in der Kopfzeile anbieten (2.15): nur auf Seiten mit Countdown und nicht bei „Bewegung reduzieren“. */
+export function offerSnow() {
+  const b = button();
+  if (!b || reducedMotion()) return;
+  if (snowWanted()) startSnow();
+  b.hidden = false;
+  b.setAttribute('aria-pressed', String(snowRunning()));
+}
+
+export function withdrawSnow() {
+  stopSnow();
+  const b = button();
+  if (b) b.hidden = true;
+}
+
+export function initSnow() {
+  button()?.addEventListener('click', () => {
+    const on = !snowRunning();
+    setSnowWanted(on);
+    if (on) startSnow(); else stopSnow();
+    button().setAttribute('aria-pressed', String(on));
+  });
+}
+
 export function stopSnow() {
   if (!canvas) return;
   cancelAnimationFrame(frame);

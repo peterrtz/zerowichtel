@@ -1,12 +1,12 @@
 // ZeroWichtel – gemeinsame Bausteine der Ansichten.
 
 import { removeSectionNav } from './section-nav.js';
-import { h, svg, clear } from '../lib/dom.js';
+import { h, svg, clear, describeControl, findControl, restoreNote } from '../lib/dom.js';
 import { toDom } from '../lib/markdown.js';
 import { formatDate, formatShort, relative, euro, nowSec } from '../lib/dates.js';
 import qrcode from '../vendor/qrcode.mjs';
 import { buildIcs, downloadIcs, icsFilename } from '../lib/ics.js';
-import { t } from '../lib/i18n.js';
+import { t, tn } from '../lib/i18n.js';
 import { setStaleLinkHandler } from '../lib/api.js';
 
 export const MODE_LABEL = { wichteln: 'Wichteln', schrott: 'Schrottwichteln' };
@@ -18,6 +18,31 @@ export function page(...children) {
 
 export function card(title, ...children) {
   return h('section', { class: 'card' }, title ? h('h2', null, title) : null, ...children);
+}
+
+// Auf- und zugeklappte Karten bleiben beim Neuzeichnen, wie sie sind; beim Seitenwechsel zählt wieder die Vorgabe
+const foldState = new Map();
+
+/**
+ * Macht aus einer Karte mit Überschrift eine einklappbare (2.15). el darf auch ein Abschnitt sein, der die Karte enthält
+ * (z. B. #mixtape). title ersetzt die Überschrift.
+ */
+export function fold(el, key, { open = false, title = null } = {}) {
+  if (!el) return null;
+  const c = el.matches('.card') ? el : el.querySelector('.card');
+  if (!c || c.tagName === 'DETAILS') return el;
+  let head = c.querySelector(':scope > h2');
+  head?.remove();
+  if (title || !head) head = h('h2', null, title);
+  const d = h('details', { class: [...c.classList, 'card-fold'].join(' '), id: c.id || null, open: foldState.get(key) ?? open },
+    h('summary', null, head), h('div', { class: 'card-fold-body' }, ...c.childNodes));
+  d.addEventListener('toggle', () => {
+    if (d.open === open) foldState.delete(key);
+    else foldState.set(key, d.open);
+  });
+  if (c === el) return d;
+  c.replaceWith(d);
+  return el;
 }
 
 export function chip(text, kind = '') {
@@ -196,6 +221,68 @@ export function timeline(round, opts = {}) {
   i === current ? h('span', { class: 'tl-here' }, t('Du bist hier')) : null)));
 }
 
+/**
+ * Eigene Schritte einer Person (2.15). Anders als die Zeitleiste der Runde richtet sie sich danach, was die Person selbst
+ * schon getan hat: „Zusagen“ ist mit der Antwort erledigt, „Wünsche“ mit dem Speichern – nicht erst mit der Frist.
+ * own = kann die Person selbst tun; next = Index des nächsten Schritts (-1 = keiner).
+ * facts: teamWish (Team-Wunschzettel geschrieben), thanked (nach der Bescherung geraten oder bedankt).
+ */
+export function personSteps({ round, me, teams = null, myTeam = null, giftDone = false, facts = {}, now = nowSec() }) {
+  const open = round.status === 'offen';
+  const over = now >= round.eventDate;
+  const answered = me.rsvp !== 'offen';
+  const rsvp = { id: 'zusage', label: t('Zusagen'), date: round.rsvpDeadline, own: true, done: answered, missed: !answered && (!open || now >= round.rsvpDeadline) };
+  const end = { id: 'loeschung', label: t('Löschung'), date: round.deleteAfter, own: false, done: false };
+  let steps;
+  if (round.mode !== 'wichteln') {
+    steps = [rsvp,
+      { id: 'geschenk', label: t('Geschenk finden'), date: null, own: true, done: giftDone || over },
+      { id: 'tag', label: t('Spieleabend'), date: round.eventDate, own: false, done: over },
+      end];
+  } else {
+    const after = round.eventDate + 7 * 86400;
+    const draw = { id: 'auslosen', label: t('Auslosen'), date: round.drawnAt ?? null, own: false, done: !open };
+    const wishOver = now >= round.wishDeadline;
+    let wish;
+    if (!teams) wish = { id: 'wuensche', label: t('Wünsche'), date: round.wishDeadline, own: true, done: !!me.wishCt || wishOver, note: me.wishFrozenAt ? t('festgelegt') : null };
+    else if (open) wish = { id: 'team', label: t('Team wählen'), date: null, own: true, done: !!myTeam && teams.some((x) => x.id === myTeam) };
+    else wish = { id: 'wuensche', label: t('Team-Wunschzettel'), date: round.wishDeadline, own: true, done: !!facts.teamWish || wishOver };
+    steps = [rsvp,
+      // Vor der Ziehung steht der eigene Schritt vorn; danach die Ziehung, die schon stattgefunden hat
+      ...(open ? [wish, draw] : [draw, wish]),
+      { id: 'geschenk', label: t('Geschenk besorgen'), date: null, own: true, done: giftDone || over },
+      { id: 'tag', label: t('Bescherung'), date: round.eventDate, own: false, done: over },
+      { id: 'danke', label: t('Raten und Danke sagen'), date: after, own: true, done: !!facts.thanked || now >= after },
+      end];
+  }
+  return { steps, next: steps.findIndex((s) => !s.done && !s.missed) };
+}
+
+/** Eigene Zeitleiste: Erledigtes in einer Zeile zusammengefasst, der nächste Schritt hervorgehoben (Form und Wort). */
+export function personTimeline(opts) {
+  const { steps, next } = personSteps(opts);
+  const row = (s) => {
+    const isNext = steps.indexOf(s) === next;
+    return h('li', { class: ['tl-step', s.done && 'tl-done', isNext && 'tl-next'], 'aria-current': isNext ? 'step' : null, dataset: { step: s.id } },
+      h('span', { class: 'tl-dot', 'aria-hidden': 'true' }, s.done ? '✓' : ''),
+      h('span', { class: 'tl-text' },
+        h('span', { class: 'tl-label' }, s.label),
+        s.note ? h('span', { class: 'tl-date' }, s.note) : null,
+        s.done ? h('span', { class: 'visually-hidden' }, ` – ${t('erledigt')}`) : s.date ? h('span', { class: 'tl-date' }, formatShort(s.date)) : null,
+        isNext ? h('span', { class: ['tl-chip', !s.own && 'tl-chip-wait'] }, s.own ? t('Dein nächster Schritt') : t('Als Nächstes')) : null));
+  };
+  const done = steps.filter((s) => s.done);
+  const rest = steps.filter((s) => !s.done);
+  return h('div', { class: 'tl-own' },
+    h('h3', null, t('Dein Weg')),
+    done.length
+      ? h('details', { class: 'tl-finished' },
+        h('summary', null, h('span', { class: 'tl-check', 'aria-hidden': 'true' }, '✓ '), tn(done.length, '{n} Schritt erledigt', '{n} Schritte erledigt')),
+        h('ol', { class: 'timeline timeline-own', 'aria-label': t('Erledigte Schritte') }, done.map(row)))
+      : null,
+    h('ol', { class: 'timeline timeline-own', 'aria-label': t('Deine nächsten Schritte') }, rest.map(row)));
+}
+
 /** Wiederherstellungscode mit Umbruch nur zwischen den Vierergruppen. */
 export function codeView(code, cls = 'recovery-code') {
   const groups = code.split('-');
@@ -217,14 +304,7 @@ let kept = null;          // Fokus/Scroll eines Neuzeichnens, das über eine Lad
 export function markNavigation() {
   navigationPending = true;
   kept = null;
-}
-
-/** Wiedererkennbarer Schlüssel für das fokussierte Element, damit der Fokus nach dem Neuzeichnen bleibt. */
-function focusKey(el) {
-  if (!el || el === document.body) return null;
-  const row = el.closest('li')?.querySelector('.person-name')?.textContent ?? '';
-  return [el.tagName, el.type || '', el.getAttribute('aria-label') || '', el.getAttribute('placeholder') || '',
-    el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' ? '' : el.textContent.trim().slice(0, 60), row].join('|');
+  foldState.clear();
 }
 
 export function mount(root, node) {
@@ -235,10 +315,11 @@ export function mount(root, node) {
   const nav = navigationPending;
   const isLoading = node.classList?.contains('loading');
   const prev = document.activeElement;
-  const key = kept?.key ?? (!nav && prev && root.contains(prev) ? focusKey(prev) : null);
+  const key = kept?.key ?? (!nav && prev && prev !== root && root.contains(prev) ? describeControl(prev) : null);
   const scrollY = kept?.scrollY ?? window.scrollY;
   if (!nav && isLoading && !kept) kept = { key, scrollY };
   clear(root).appendChild(node);
+  if (!isLoading) restoreNote(nav);
   if (nav) {
     // Nur echte Inhalte gelten als neue Seite (nicht die Ladeanzeige)
     if (isLoading) return;
@@ -261,7 +342,7 @@ export function mount(root, node) {
   // Neuzeichnen: Position halten, Fokus möglichst auf dasselbe Element zurück
   window.scrollTo(0, scrollY);
   if (key) {
-    const again = [...root.querySelectorAll('button, a, input, textarea, select, summary')].find((el) => focusKey(el) === key);
+    const again = findControl(key, root);
     if (again) { again.focus({ preventScroll: true }); return; }
   }
   if (prev && !document.contains(prev)) root.focus?.({ preventScroll: true });

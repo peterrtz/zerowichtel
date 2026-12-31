@@ -190,8 +190,8 @@ export async function renderAdmin(root, ctx) {
     const actions = h('div', { class: 'person-actions' });
     if (link && open) {
       add(actions,
-        h('button', { type: 'button', class: 'btn btn-small btn-primary', on: { click: () => shareText(t('Einladung'), invite) } }, analogEntry ? t('Link an Helfer:in') : t('Einladen')),
-        h('button', { type: 'button', class: 'btn btn-small', on: { click: () => copyText(invite) } }, t('Kopieren')),
+        h('button', { type: 'button', class: 'btn btn-small btn-primary', on: { click: (ev) => shareText(t('Einladung'), invite, ev.currentTarget) } }, analogEntry ? t('Link an Helfer:in') : t('Einladen')),
+        h('button', { type: 'button', class: 'btn btn-small', on: { click: (ev) => copyText(invite, ev.currentTarget) } }, t('Kopieren')),
         round.emailEnabled && p.hasEmail && !analogEntry
           ? actionButton(t('Per E-Mail'), async () => {
             await M.mailInvite(ctx, p.id, p.inviteToken);
@@ -291,10 +291,10 @@ export async function renderAdmin(root, ctx) {
     btn.disabled = true;
     try {
       await M.addPerson(ctx, nameInput.value, emailInput?.value ?? null);
-      toast(t('Hinzugefügt – jetzt einladen.'), 'ok');
+      toast(t('Hinzugefügt – jetzt einladen.'), 'ok', btn);
       reload();
     } catch (e) {
-      toast(e.message, 'error');
+      toast(e.message, 'error', btn);
       btn.disabled = false;
     }
   });
@@ -374,7 +374,8 @@ export async function renderAdmin(root, ctx) {
     justCreated ? notice(t('Die Runde ist angelegt. Sichere jetzt den Admin-Link. Danach trag dich selbst ein, falls du mitwichtelst, und lade die Teilnehmenden ein.'), 'ok') : null,
     navTarget(saveSection, 'zugang'),
     navTarget(checklistCard(checklist, round), 'checkliste'),
-    navTarget(adminAnnounceCard({ ctx, data, reload }), 'analle'),
+    // Erst wenn es jemanden gibt, der die Nachricht lesen kann (2.15)
+    participants.length || data.announcements?.length ? navTarget(adminAnnounceCard({ ctx, data, reload }), 'analle') : null,
     meta.greeting ? card(null, md(meta.greeting)) : null,
     navTarget(card(null, factList(round, meta), calendarButton({ round, meta, role: 'admin', url: `${linkBase()}/` })), 'infos'),
     round.mode === 'schrott' ? navTarget(schrottCard({ meta, round, packages: counts.dabei, storageKey: round.id }), 'schrott') : null,

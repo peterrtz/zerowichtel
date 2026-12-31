@@ -100,10 +100,10 @@ function healthFields(state, initial, onWithdraw, rerender) {
       }
       try {
         await onWithdraw();
-        toast(t('Einwilligung widerrufen, Angabe gelöscht.'), 'ok');
+        toast(t('Einwilligung widerrufen, Angabe gelöscht.'), 'ok', consent);
       } catch (e) {
         consent.checked = true;
-        toast(e.message, 'error');
+        toast(e.message, 'error', consent);
       }
       return;
     }
@@ -129,6 +129,17 @@ function wishEditor({ initial, deadline, onSave, onWithdraw, team = false, freez
   const locked = frozenAt !== null && nowSec() >= frozenAt + FREEZE_GRACE;
   const beforeDeadline = nowSec() < deadline;
   const editable = beforeDeadline && !locked;
+  // Dauerhafter Stand unter dem Knopf (2.15): gespeichert am … bzw. Änderungen noch nicht gespeichert
+  const status = h('p', { class: 'wish-status' });
+  const showStatus = (dirty) => {
+    status.toggleAttribute('data-dirty', dirty);
+    status.textContent = dirty
+      ? t('Änderungen noch nicht gespeichert.')
+      : initial?.updatedAt > 0
+        ? t('Gespeichert – Stand {date}.', { date: formatDateTime(Math.floor(initial.updatedAt / 1000)) })
+        : t('Noch nicht gespeichert.');
+  };
+  body.addEventListener('input', () => showStatus(true));
 
   const render = () => {
     clear(body);
@@ -169,7 +180,7 @@ function wishEditor({ initial, deadline, onSave, onWithdraw, team = false, freez
         add(body, h('div', { class: 'wish-item' },
           h('div', { class: 'wish-item-head' }, h('strong', null, t('Wunsch {n}', { n: i + 1 })),
             state.items.length > 1
-              ? h('button', { type: 'button', class: 'btn btn-small btn-ghost', on: { click: () => { state.items.splice(i, 1); render(); } } }, t('Entfernen'))
+              ? h('button', { type: 'button', class: 'btn btn-small btn-ghost', on: { click: () => { state.items.splice(i, 1); render(); showStatus(true); } } }, t('Entfernen'))
               : null),
           ed.el,
           field(t('Link'), link)));
@@ -220,27 +231,35 @@ function wishEditor({ initial, deadline, onSave, onWithdraw, team = false, freez
           state.profile ??= {};
           if (!state.items.length) state.items.push({ text: '', link: '' });
           render();
+          showStatus(false);
           toast(stats.removed
             ? tn(stats.removed, 'Wünsche gespeichert. Aus deinen Links wurde {n} Tracking-Angabe entfernt.', 'Wünsche gespeichert. Aus deinen Links wurden {n} Tracking-Angaben entfernt.')
             : t('Wünsche gespeichert.'), 'ok');
         }, { cls: 'btn btn-primary' }),
-        freeze && frozenAt === null ? actionButton(t('Speichern & festlegen'), async () => {
-          if (!confirm(t('Wünsche festlegen? Danach hast du noch 24 Stunden für kleine Korrekturen, dann sind sie fest – nur die Organisator:in kann das wieder aufheben. Dein Wichtel sieht, dass deine Wünsche feststehen, und kann früher loslegen.'))) return;
-          const stats = {};
-          if (!M.hasHealthConsent(state.profile)) for (const k of M.HEALTH_FIELDS) state.profile[k] = '';
-          await onSave(state, stats, { freeze: true });
-          toast(t('Wünsche gespeichert und festgelegt.'), 'ok');
-          freeze.onFreeze();
-        }, { cls: 'btn' }) : null,
         h('span', { class: 'hint' }, frozenAt === null
           ? t('Änderbar bis {date} ({rel}).', { date: formatDate(deadline), rel: relative(deadline) })
           : t('Korrekturen bis {date}.', { date: formatDateTime(Math.min(frozenAt + FREEZE_GRACE, deadline)) }))),
-      freeze && frozenAt === null
-        ? h('p', { class: 'hint' }, t('„Festlegen“: Du bist fertig und änderst nichts mehr. Dein Wichtel sieht das und kann schon vor der Wunschfrist ein Geschenk besorgen.'))
+      status,
+      h('details', { class: 'inline-details' },
+        h('summary', null, t('Was passiert mit Links?')),
+        h('p', { class: 'hint' }, t('Links werden beim Speichern von Tracking-Angaben befreit (z. B. utm_…, fbclid, Partner-Kennungen). So verrät ein Link nicht, woher du ihn hast.'))),
+      // Festlegen ist ein eigener, ruhiger zweiter Schritt – erst wenn etwas gespeichert ist (2.15)
+      freeze && frozenAt === null && initial
+        ? h('div', { class: 'wish-freeze' },
+          h('h3', null, t('Fertig? Wünsche festlegen (freiwillig)')),
+          h('p', { class: 'hint' }, t('Du änderst dann nichts mehr. Dein Wichtel sieht das und kann schon vor der Wunschfrist ein Geschenk besorgen.')),
+          actionButton(t('Wünsche festlegen …'), async () => {
+            if (!confirm(t('Wünsche festlegen? Danach hast du noch 24 Stunden für kleine Korrekturen, dann sind sie fest – nur die Organisator:in kann das wieder aufheben. Dein Wichtel sieht, dass deine Wünsche feststehen, und kann früher loslegen.'))) return;
+            const stats = {};
+            if (!M.hasHealthConsent(state.profile)) for (const k of M.HEALTH_FIELDS) state.profile[k] = '';
+            await onSave(state, stats, { freeze: true }); // speichert auch noch offene Änderungen
+            toast(t('Wünsche gespeichert und festgelegt.'), 'ok');
+            freeze.onFreeze();
+          }, { cls: 'btn btn-small' }))
         : null,
-      h('p', { class: 'hint' }, t('Links werden beim Speichern von Tracking-Angaben befreit (z. B. utm_…, fbclid, Partner-Kennungen). So verrät ein Link nicht, woher du ihn hast.')),
     );
   };
+  showStatus(false);
   render();
   return body;
 }
@@ -465,13 +484,13 @@ function teamChoiceCard({ pctx, data, reload }) {
   const { teams, myTeam, teamCounts, me } = data;
   const name = `team-${pctx.pid}`;
   const list = h('div', { class: 'team-choice', role: 'radiogroup', 'aria-label': t('Dein Team') });
-  const choose = async (id) => {
+  const choose = async (id, at) => {
     list.querySelectorAll('input').forEach((x) => { x.disabled = true; });
     try {
       await M.setOwnTeam(pctx, id);
-      toast(id ? t('Team gespeichert.') : t('Du bist in keinem Team.'), 'ok');
+      toast(id ? t('Team gespeichert.') : t('Du bist in keinem Team.'), 'ok', at);
     } catch (e) {
-      toast(e.message, 'error');
+      toast(e.message, 'error', at);
     }
     reload();
   };
@@ -480,7 +499,7 @@ function teamChoiceCard({ pctx, data, reload }) {
     const mine = myTeam === x.id;
     const full = !mine && x.max && n >= x.max;
     const input = h('input', { type: 'radio', name, value: x.id, checked: mine, disabled: full || me.rsvp === 'raus' });
-    input.addEventListener('change', () => choose(x.id));
+    input.addEventListener('change', () => choose(x.id, input));
     add(list, h('label', { class: mine ? 'is-selected' : '' }, input, h('span', null, x.name),
       chip(full ? t('voll') : x.max ? t('{n} von {max}', { n, max: x.max }) : tn(n, '{n} dabei', '{n} dabei'), full ? 'warn' : 'muted')));
   }
@@ -497,7 +516,7 @@ function teamChoiceCard({ pctx, data, reload }) {
 }
 
 /** Nach der Auslosung: Team beschenkt Team. */
-async function teamDrawnView({ round, meta, name, drawn, reload, wrap }) {
+async function teamDrawnView({ round, meta, name, drawn, reload, out }) {
   const { giving, receiving, myTeam, receiverTeam } = drawn;
   const [giveBox, recvBox] = await Promise.all([M.loadMailbox(giving, 'g'), M.loadMailbox(receiving, 'r')]);
   const now = nowSec();
@@ -525,9 +544,9 @@ async function teamDrawnView({ round, meta, name, drawn, reload, wrap }) {
   );
 
   let rev = recvBox.wishRev;
-  add(wrap,
-    revealCard,
-    card(t('Euer Team-Wunschzettel'),
+  return out({
+    giving: revealCard,
+    wishes: card(t('Euer Team-Wunschzettel'),
       h('p', { class: 'hint' }, t('Gemeinsam für {team}: Jedes Mitglied kann ihn ändern. Das Team, das euch beschenkt, sieht immer den neuesten Stand.', { team: teamLabel })),
       recvBox.wish?.by
         ? h('p', { class: 'hint' }, t('Stand: {date}, zuletzt geändert von {name}', { date: formatShort(Math.floor(recvBox.wish.updatedAt / 1000)), name: recvBox.wish.by }))
@@ -546,20 +565,26 @@ async function teamDrawnView({ round, meta, name, drawn, reload, wrap }) {
         },
         onWithdraw: async () => {},
       })),
-    postCard(post, t('Post an euer Team'), true,
+    post: postCard(post, t('Post an euer Team'), true,
       hintsReceiver(recvBox),
       afterEvent ? afterEventReceiver({ box: receiving, mailbox: recvBox, reload, team: true }) : null,
       !afterEvent && canWrite ? h('p', { class: 'hint' }, t('Ab der Bescherung könnt ihr raten, welches Team euch beschenkt hat, und euch anonym bedanken.')) : null,
       h('h3', null, t('Nachrichten')),
       thread({ box: receiving, role: 'r', messages: recvBox.messages, otherLabel: t('Euer Wichtel-Team'), canWrite, onSent: reload, emptyText: t('Noch keine Fragen eures Wichtel-Teams.'), team: true, isOpen: post.isOpen })),
-  );
-  wrap.post = post;
-  return wrap;
+  }, post, { ...postFacts(recvBox), teamWish: !!recvBox.wish });
+}
+
+/** Was die Personenseite über die Wichtelpost wissen muss: Gibt es etwas zu lesen, wurde schon geraten oder gedankt? */
+function postFacts(box) {
+  return {
+    hasPost: box.messages.length > 0 || box.hints.length > 0 || box.hintsPending > 0,
+    thanked: box.messages.some((m) => m.direction === 'antwort' && (m.kind === 'guess' || m.kind === 'thanks')),
+  };
 }
 
 /**
- * Karte der empfangenen Wichtelpost. Mit offenen Fragen hervorgehoben (data-urgent): Die Personenseite rückt sie dann
- * direkt unter „Was jetzt?“.
+ * Karte der empfangenen Wichtelpost. Mit offenen Fragen hervorgehoben; die Personenseite rückt sie dann direkt unter
+ * „Was jetzt?“.
  */
 function postCard(post, title, team, ...children) {
   const c = navTarget(card(title, post.open
@@ -568,56 +593,53 @@ function postCard(post, title, team, ...children) {
       : tn(post.open, 'Dein Wichtel wartet auf deine Antwort ({n} offene Frage).', 'Dein Wichtel wartet auf deine Antwort ({n} offene Fragen).'), 'warn')
     : null, ...children), 'post');
   c.classList.add('card-post');
-  if (post.open) {
-    c.classList.add('card-attention');
-    c.dataset.urgent = '1';
-  }
+  if (post.open) c.classList.add('card-attention');
   return c;
 }
 
 // ---------- Abschnitt für die Personenansicht
 
+/**
+ * Baut die Karten rund um Wünsche und Ziehung; die Reihenfolge bestimmt die Personenseite je nach Phase (2.15).
+ * cards: team (Teamwahl), wishes (eigene Wünsche), giving (wen ich beschenke), post (Wichtelpost), note (Hinweis).
+ * facts: für die eigene Zeitleiste und die Reihenfolge.
+ */
 export async function personDrawSection({ pctx, data, reload }) {
   const { round, meta, me, name } = data;
-  if (round.mode !== 'wichteln') return null;
-  const wrap = h('div', { class: 'page' });
+  const out = (cards = {}, post = null, facts = {}) => ({ cards, post, facts });
+  if (round.mode !== 'wichteln') return out();
 
   if (data.teams) {
     if (round.status === 'offen') {
-      if (me.rsvp === 'raus') return null;
-      add(wrap, teamChoiceCard({ pctx, data, reload }));
-      return wrap;
+      return me.rsvp === 'raus' ? out() : out({ team: teamChoiceCard({ pctx, data, reload }) });
     }
     const drawnTeam = await M.openDraw(pctx, me);
     if (!drawnTeam) {
-      add(wrap, notice(t('Die Ziehung ist erfolgt. Du bist bei dieser Runde nicht dabei.'), 'info'));
-      return wrap;
+      return out({ note: notice(t('Die Ziehung ist erfolgt. Du bist bei dieser Runde nicht dabei.'), 'info') });
     }
-    if (drawnTeam.team) return teamDrawnView({ round, meta, name, drawn: drawnTeam, reload, wrap });
+    if (drawnTeam.team) return teamDrawnView({ round, meta, name, drawn: drawnTeam, reload, out });
   }
 
   const own = await M.loadOwnWish(pctx, me);
   if (round.status === 'offen') {
-    if (me.rsvp === 'raus') return null;
-    add(wrap, card(t('Deine Wünsche'),
+    if (me.rsvp === 'raus') return out();
+    return out({ wishes: card(t('Deine Wünsche'),
       h('p', { class: 'hint' }, t('Dein Wichtel sieht sie erst nach der Ziehung. Betragslimit: {budget}.', { budget: euro(meta.budget) })),
       wishEditor({ initial: own, deadline: round.wishDeadline, onSave: (w, stats, o = {}) => M.saveOwnWish(pctx, w, null, stats, { ...o, frozenAt: me.wishFrozenAt }),
         onWithdraw: async () => { await M.withdrawHealthConsent(pctx, own, null); reload(); },
-        freeze: freezeOpts(pctx, me, reload) })));
-    return wrap;
+        freeze: freezeOpts(pctx, me, reload) })) });
   }
 
   const drawn = await M.openDraw(pctx, me);
   if (!drawn) {
-    add(wrap, notice(t('Die Ziehung ist erfolgt. Du bist bei dieser Runde nicht dabei.'), 'info'));
-    return wrap;
+    return out({ note: notice(t('Die Ziehung ist erfolgt. Du bist bei dieser Runde nicht dabei.'), 'info') });
   }
   const { giving, receiving } = drawn;
   const [giveBox, recvBox] = await Promise.all([M.loadMailbox(giving, 'g'), M.loadMailbox(receiving, 'r')]);
   try {
     await M.syncWishToMailbox(own, receiving, recvBox, me.wishFrozenAt ?? null);
   } catch (e) {
-    toast(t('Wunschliste konnte nicht übertragen werden: {msg}', { msg: e.message }), 'error');
+    toast(t('Wunschliste konnte nicht übertragen werden: {msg}', { msg: e.message }), 'error', null);
   }
   const now = nowSec();
   const openUntil = recvBox.openUntil ?? round.eventDate;
@@ -642,19 +664,17 @@ export async function personDrawSection({ pctx, data, reload }) {
     h('p', { class: 'hint' }, t('Deine Person sieht nur „Dein Wichtel“, nie deinen Namen.')),
   );
 
-  add(wrap,
-    revealCard,
-    card(t('Deine Wünsche'),
+  return out({
+    giving: revealCard,
+    wishes: card(t('Deine Wünsche'),
       wishEditor({ initial: own, deadline: round.wishDeadline, onSave: (w, stats, o = {}) => M.saveOwnWish(pctx, w, receiving, stats, { ...o, frozenAt: me.wishFrozenAt }),
         onWithdraw: async () => { await M.withdrawHealthConsent(pctx, own, receiving); reload(); },
         freeze: freezeOpts(pctx, me, reload) })),
-    postCard(post, t('Post von deinem Wichtel'), false,
+    post: postCard(post, t('Post von deinem Wichtel'), false,
       hintsReceiver(recvBox),
       afterEvent ? afterEventReceiver({ box: receiving, mailbox: recvBox, reload }) : null,
       !afterEvent && canWrite ? h('p', { class: 'hint' }, t('Ab der Bescherung kannst du raten, wer dein Wichtel war, und dich anonym bedanken.')) : null,
       h('h3', null, t('Nachrichten')),
       thread({ box: receiving, role: 'r', messages: recvBox.messages, otherLabel: t('Dein Wichtel'), canWrite, onSent: reload, emptyText: t('Noch keine Fragen deines Wichtels.'), isOpen: post.isOpen })),
-  );
-  wrap.post = post;
-  return wrap;
+  }, post, postFacts(recvBox));
 }

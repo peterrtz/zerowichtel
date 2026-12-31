@@ -1,5 +1,21 @@
 # Änderungen
 
+## 2.15.0 – 2026-12-31
+
+Kein neues Datenbankschema. Enthält eine Datenschutz-Korrektur – Update empfohlen, am besten vor der nächsten Ziehung.
+
+- **Datenschutz-Lücke geschlossen: Länge der Zuordnung.** Bis 2.14.1 enthielt die versiegelte Zuordnung den Namen der beschenkten Person, ohne ihre Länge zu verbergen. Lesen konnte der Server den Namen nicht, aber an der Länge des Chiffretexts ablesen, wie lang er ist – und damit in kleinen Runden eingrenzen, wer wen beschenkt. Betroffen ist nur, wer den Server betreibt oder eine Kopie der Datenbank hat; Organisator:in und Teilnehmende bekommen fremde Zuordnungen nicht zu sehen. Jetzt wird jeder Inhalt außer den Fotos vor dem Verschlüsseln auf feste Größen aufgefüllt (`public/js/lib/padding.js`): Namen und Zuordnungen immer gleich lang, Wünsche, Nachrichten und andere längere Texte in groben Stufen; Team-Zuordnungen einer Ziehung sind untereinander gleich lang. Ältere und neue App-Versionen lesen die Daten der jeweils anderen.
+  **Bestehende Ziehungen** behalten ihre alte Länge, bis neu ausgelost oder die Runde gelöscht wird. Andere Inhalte bekommen die feste Größe beim nächsten Speichern.
+- **Fehler behoben: Ziehung mit großen Teams** (z. B. 2 × 25 Personen) scheiterte mit „Anfrage zu groß.“, weil jede Zuordnung die Mitgliederliste enthält. Für das Speichern der Ziehung gilt jetzt eine Grenze von 512 KB statt 64 KB – nur mit gültigem Admin-Zugang der Runde, geprüft, bevor der Server die Anfrage liest.
+- **Persönliche Seite nach Phasen geordnet:** Oben steht, was gerade dran ist – vor der Antwort Einladungstext, Zugang und Zusage; danach Wünsche oder Teamwahl; nach der Ziehung die beschenkte Person und die Wichtelpost; ab der Bescherung Raten und Danke, dann das Adventsalbum. Alles andere liegt eingeklappt unter „Mehr zu dieser Runde“. Einladungstext, Termine, Betragslimit und Kalender stehen dann zusammen unter „Details zur Runde“. Adventsalbum und Mixtape erscheinen erst nach der Antwort.
+- **Eigene Zeitleiste „Dein Weg“:** richtet sich danach, was du selbst getan hast. „Zusagen“ ist mit deiner Antwort erledigt, „Wünsche“ mit dem Speichern – bisher erst mit Ablauf der Frist. Erledigtes steht in einer Zeile, der nächste eigene Schritt ist hervorgehoben. In der Verwaltung bleibt die Zeitleiste der Runde.
+- **Wünsche: ein Hauptknopf.** „Wünsche speichern“ mit dauerhafter Anzeige darunter („Gespeichert – Stand …“ bzw. „Änderungen noch nicht gespeichert.“). „Wünsche festlegen …“ ist jetzt ein eigener, freiwilliger Schritt und erscheint erst, wenn etwas gespeichert ist.
+- **Rückmeldung am Knopf statt schwebend:** Bestätigungen und Fehler erscheinen direkt unter dem Knopf und verdecken nichts mehr. Bestätigungen bleiben bis zur nächsten Aktion stehen, Fehler, bis derselbe Knopf wieder benutzt wird. Schwebende Meldungen gibt es nur noch, wenn auf der Seite kein passender Knopf (mehr) da ist.
+- **Countdown** ist eine Zeile unter dem Titel; den Schneefall schaltet ein Knopf in der Kopfzeile (nur auf Seiten mit Countdown, nicht bei „Bewegung reduzieren“).
+- **„Nachricht an alle“** erscheint in der Verwaltung erst, wenn jemand in der Runde ist.
+- **Übersetzung:** „In die Zwischenablage kopiert.“ erschien auch in der englischen Oberfläche auf Deutsch.
+- **Entwicklung:** Tests als GitHub-Workflow bei jedem Pull Request und jedem Stand auf `main`, Browser-Durchläufe nachts und auf Knopfdruck. `npm run test:dates` prüft die Oberfläche an festen Tagen (10. und 24. Dezember, 15. Juli); der Kontrastfehler am Adventstürchen (2.14.1) wäre damit das ganze Jahr aufgefallen. Ein Versions-Tag erzeugt einen Release-Entwurf mit Paket und Prüfsumme, veröffentlicht wird von Hand.
+
 ## 2.14.1 – 2026-12-12
 
 Kein neues Datenbankschema. Sicherheitsupdate (Härtung).

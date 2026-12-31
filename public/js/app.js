@@ -19,7 +19,7 @@ import { renderAnalogRound } from './views/analog.js';
 import { initMusic } from './lib/music.js';
 import { initCryptoInfo } from './views/crypto-info.js';
 import { initFooterDonation, initFooterSource } from './lib/donation.js';
-import { stopSnow } from './lib/snow.js';
+import { withdrawSnow, initSnow } from './lib/snow.js';
 import { t, lang, setLang, applyStatic } from './lib/i18n.js';
 
 const root = document.getElementById('app');
@@ -27,7 +27,7 @@ const root = document.getElementById('app');
 async function route() {
   markNavigation();
   clearAlerts();
-  stopSnow();
+  withdrawSnow();
   const hash = location.hash;
   const link = parseFragment(hash);
   try {
@@ -63,6 +63,7 @@ async function route() {
 window.addEventListener('hashchange', route);
 applyStatic();
 initMusic();
+initSnow();
 initCryptoInfo();
 initFooterDonation();
 initFooterSource();

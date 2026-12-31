@@ -101,7 +101,7 @@ try {
   await paula.evaluate(() => { [...document.querySelectorAll('details.card')].find((d) => d.querySelector('summary')?.textContent === 'E-Mail').open = true; });
   await shot(paula, 'teilnahme-email');
   await paula.evaluate(() => [...document.querySelectorAll('.email-box input[type="checkbox"]')][0].click());
-  await paula.waitForFunction(() => document.querySelector('.toast')?.textContent.includes('Keine E-Mails mehr'), { polling: 100 });
+  await paula.waitForFunction(() => document.querySelector('.email-box .action-note')?.textContent.includes('Keine E-Mails mehr'), { polling: 100 });
 
   // Verwaltung zeigt „ohne Erinnerungen“; Adresse ändern
   await admin.reload();

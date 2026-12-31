@@ -1,13 +1,13 @@
-import { h, toast, errorBox, actionButton } from '../lib/dom.js';
+import { h, toast, errorBox, actionButton, noteLine, announce as say } from '../lib/dom.js';
 import * as M from '../lib/model.js';
 import { saveLink, removeLink, findLink, updateLink } from '../lib/store.js';
 import { shareBar } from '../lib/share.js';
-import { relative, nowSec, formatDate, euro } from '../lib/dates.js';
+import { relative, nowSec, formatDate, euro, calendarDaysUntil } from '../lib/dates.js';
 import { t, tn } from '../lib/i18n.js';
-import { page, card, chip, mount, setTitle, loading, notice, roundHeader, factList, md, printRecovery, qrSvg, codeView, calendarButton, timeline } from './common.js';
+import { page, card, chip, mount, setTitle, loading, notice, roundHeader, factList, md, printRecovery, qrSvg, codeView, calendarButton, personTimeline, fold } from './common.js';
 import { personDrawSection } from './person-draw.js';
 import { schrottCard } from './game.js';
-import { countdownCard } from './extras.js';
+import { countdownLine } from './extras.js';
 import { personQuestionsCard, helpButton } from './questions.js';
 import { mixtapeCard } from './mixtape.js';
 import { personAlbumCard } from './album.js';
@@ -109,6 +109,44 @@ export function nextSteps({ round, me, confirmed, now = nowSec(), budget, teams 
 }
 
 /**
+ * Phase der Runde aus Sicht der Person (2.15) – davon hängt ab, was oben steht:
+ * antwort (noch nicht geantwortet), vorher (dabei, nicht ausgelost), geschenk (ausgelost), danach (ab der Bescherung),
+ * raus (abgesagt), zuschauen (ausgelost, aber nicht dabei).
+ */
+export function personPhase({ round, me, now = nowSec() }) {
+  if (me.rsvp === 'raus') return 'raus';
+  if (round.status !== 'offen' && round.mode === 'wichteln' && !me.assignmentCt) return 'zuschauen';
+  if (now >= round.eventDate) return 'danach';
+  if (round.status === 'offen') return me.rsvp === 'offen' ? 'antwort' : 'vorher';
+  return 'geschenk';
+}
+
+/**
+ * Welche Abschnitte oben stehen und welche unter „Mehr zu dieser Runde“ eingeklappt sind (2.15).
+ * Reihenfolge = Anzeige; was es auf der Seite nicht gibt, fällt weg.
+ */
+export function personLayout({ phase, confirmed, postOpen = 0, hasPost = false, needsWish = false, dice = false }) {
+  const top = [];
+  if (postOpen) top.push('post');
+  if (phase === 'antwort') top.push('greeting');
+  if (!confirmed) top.push('zugang');
+  if (phase === 'antwort' || phase === 'raus') top.push('zusage');
+  if (phase === 'vorher') top.push('team', 'wuensche');
+  if (phase === 'geschenk') {
+    top.push('wichtel');
+    if (needsWish) top.push('wuensche');
+    if (hasPost) top.push('post');
+  }
+  if (phase === 'danach') top.push('post', 'wichtel', 'album');
+  if (phase === 'zuschauen') top.push('note');
+  if (dice) top.push('schrott');
+  // Mixtape und Album erst nach der Antwort (vorher lenken sie ab)
+  const more = ['zusage', 'team', 'wuensche', 'post', 'fragen', ...(phase === 'antwort' ? [] : ['album', 'mixtape']), 'schrott', 'details', 'zugang', 'email'];
+  const shown = [...new Set(top)];
+  return { top: shown, more: more.filter((x) => !shown.includes(x)) };
+}
+
+/**
  * Zweites Gerät (2.13.2): QR-Code mit dem persönlichen Link. Anders als der Wiederherstellungscode erzeugt er keinen
  * neuen Zugang – beide Geräte bleiben angemeldet. Der Code wird erst auf Knopfdruck gezeigt (er enthält den Schlüssel).
  */
@@ -123,6 +161,19 @@ function secondDevice(link) {
     if (!details.open) box.replaceChildren();
   });
   return details;
+}
+
+// Schlüssel im Sprungmenü (section-nav.js); null = kein eigener Menüpunkt
+const NAV_KEYS = { zugang: 'zugang', zusage: 'zusage', team: 'team', wuensche: 'wuensche', wichtel: 'wichtel', post: 'post', fragen: 'fragen', album: 'album', mixtape: 'mixtape', schrott: 'schrott', details: 'details', email: 'email' };
+
+// Nach Zu- oder Absage ordnet sich die Seite neu: Die Rückmeldung steht dann in „Was jetzt?“, und die Seite springt dorthin
+let answered = null;
+
+/** „Was jetzt?“ – die eine hervorgehobene Karte der Seite. */
+function nowCard(steps, message, ...rest) {
+  const c = card(t('Was jetzt?'), message ? noteLine(message) : null, h('ul', { class: 'next-steps' }, steps.map((s) => h('li', null, s))), ...rest);
+  c.classList.add('card-now');
+  return c;
 }
 
 export async function renderPerson(root, pctx) {
@@ -225,9 +276,9 @@ export async function renderPerson(root, pctx) {
   const canAnswer = round.status === 'offen' && nowSec() < round.rsvpDeadline;
   const rsvpCard = card(t('Bist du dabei?'),
     h('div', { class: 'rsvp' },
-      actionButton(t('Ich bin dabei'), async () => { await M.setRsvp(pctx, 'dabei'); toast(t('Schön, dass du dabei bist!'), 'ok'); reload(); },
+      actionButton(t('Ich bin dabei'), async () => { await M.setRsvp(pctx, 'dabei'); answered = { pid: pctx.pid, text: t('Schön, dass du dabei bist!') }; reload(); },
         { cls: ['btn', 'btn-large', me.rsvp === 'dabei' ? 'btn-primary is-selected' : ''].join(' ') }),
-      actionButton(t('Diesmal raus'), async () => { await M.setRsvp(pctx, 'raus'); toast(t('Alles klar – vielleicht beim nächsten Mal.'), 'ok'); reload(); },
+      actionButton(t('Diesmal raus'), async () => { await M.setRsvp(pctx, 'raus'); answered = { pid: pctx.pid, text: t('Alles klar – vielleicht beim nächsten Mal.') }; reload(); },
         { cls: ['btn', 'btn-large', me.rsvp === 'raus' ? 'btn-primary is-selected' : ''].join(' ') }),
     ),
     h('p', { class: 'hint' },
@@ -244,10 +295,10 @@ export async function renderPerson(root, pctx) {
       box.addEventListener('change', async () => {
         try {
           await M.setNotify(pctx, box.checked);
-          toast(box.checked ? t('Erinnerungen eingeschaltet.') : t('Keine E-Mails mehr – außer solchen, die du selbst anforderst.'), 'ok');
+          toast(box.checked ? t('Erinnerungen eingeschaltet.') : t('Keine E-Mails mehr – außer solchen, die du selbst anforderst.'), 'ok', box);
         } catch (e) {
           box.checked = !box.checked;
-          toast(e.message, 'error');
+          toast(e.message, 'error', box);
         }
       });
       return h('details', { class: 'card card-quiet' }, h('summary', null, t('E-Mail')),
@@ -277,7 +328,7 @@ export async function renderPerson(root, pctx) {
   }, t('Von diesem Gerät entfernen'));
 
   const drawPart = await personDrawSection({ pctx, data, reload });
-  const post = drawPart?.post ?? null;
+  const { cards, post, facts } = drawPart;
   const steps = nextSteps({ round, me, confirmed, budget: meta.budget, teams: data.teams, myTeam: data.myTeam, giftDone: data.giftDone });
   // Offene Fragen in der Wichtelpost (2.14): ganz oben in „Was jetzt?“, mit Sprung zum Antwortfeld
   if (post?.open) {
@@ -294,9 +345,6 @@ export async function renderPerson(root, pctx) {
   }
   const announce = personAnnounceCard({ pctx, list: data.announcements,
     todos: openTodos({ round, me, confirmed, teams: data.teams, myTeam: data.myTeam, giftDone: data.giftDone, postOpen: post?.open ?? 0 }) });
-  // Mit offenen Fragen rückt die Wichtelpost direkt unter „Was jetzt?“
-  const urgentPost = post?.open ? drawPart.querySelector('[data-urgent]') : null;
-  urgentPost?.remove();
   // Eigener Haken „Geschenk erledigt“: Wichteln nach der Ziehung (wer zugelost ist), Schrottwichteln bei Zusage
   const giftable = nowSec() < round.eventDate && me.rsvp === 'dabei'
     && (round.mode === 'wichteln' ? round.status === 'gezogen' && !!me.assignmentCt : true);
@@ -306,12 +354,12 @@ export async function renderPerson(root, pctx) {
       box.disabled = true;
       try {
         await M.setGiftDone(pctx, box.checked);
-        toast(box.checked ? t('Abgehakt. Schön, dass du schon so weit bist!') : t('Haken entfernt.'), 'ok');
+        toast(box.checked ? t('Abgehakt. Schön, dass du schon so weit bist!') : t('Haken entfernt.'), 'ok', box);
         reload();
       } catch (e) {
         box.checked = !box.checked;
         box.disabled = false;
-        toast(e.message, 'error');
+        toast(e.message, 'error', box);
       }
     });
     return h('label', { class: 'check gift-check' }, box, h('span', null,
@@ -319,30 +367,66 @@ export async function renderPerson(root, pctx) {
       h('small', { class: 'hint' }, t('Nur für dich sichtbar – zum Abhaken, wenn alles erledigt ist.'))));
   })() : null;
 
+  // ---------- Abschnitte und ihre Reihenfolge
+  const phase = personPhase({ round, me });
+  const now = nowSec();
+  const wishOpen = now < round.wishDeadline && (data.teams ? round.status !== 'offen' && !facts.teamWish : !me.wishCt);
+  const layout = personLayout({
+    phase, confirmed, postOpen: post?.open ?? 0, hasPost: !!facts.hasPost, needsWish: wishOpen,
+    dice: round.mode === 'schrott' && me.rsvp !== 'raus' && calendarDaysUntil(round.eventDate) <= 0,
+  });
+  const inTop = (key) => layout.top.includes(key);
+  const greeting = meta.greeting ? md(meta.greeting) : null;
+  const sections = {
+    greeting: greeting && inTop('greeting') ? card(null, greeting) : null,
+    zugang: accessSection,
+    zusage: round.status === 'offen' ? rsvpCard : null,
+    team: cards.team ?? null,
+    wuensche: cards.wishes ?? null,
+    wichtel: cards.giving ?? null,
+    post: cards.post ?? null,
+    note: cards.note ?? null,
+    fragen: personQuestionsCard({ pctx, round }),
+    album: personAlbumCard({ pctx, data, name }),
+    mixtape: mixtapeCard({ pctx, data, name, reload }),
+    schrott: round.mode === 'schrott' && me.rsvp !== 'raus' ? schrottCard({ meta, round, packages: counts.dabei, storageKey: round.id }) : null,
+    details: card(t('Details zur Runde'),
+      greeting && !inTop('greeting') ? greeting : null,
+      factList(round, meta),
+      me.rsvp !== 'raus' ? calendarButton({ round, meta, role: 'person', url: M.jumpLink(pctx.pid) }) : null),
+    email: emailCard,
+  };
+  const FOLD_TITLES = { zusage: me.rsvp === 'offen' ? null : me.rsvp === 'dabei' ? t('Deine Antwort: dabei') : t('Deine Antwort: raus') };
+  const top = layout.top.map((key) => navTarget(sections[key], NAV_KEYS[key]));
+  const more = layout.more.map((key) => navTarget(fold(sections[key], key, { title: FOLD_TITLES[key] ?? null }), NAV_KEYS[key])).filter(Boolean);
+  const answer = answered?.pid === pctx.pid ? answered.text : null;
+  answered = null;
+  const showSteps = phase !== 'raus' && phase !== 'zuschauen';
+
   mount(root, page(
     roundHeader(round, meta),
     h('p', { class: 'lead' }, t('Hallo {name}!', { name })),
+    me.rsvp !== 'raus' ? countdownLine(round) : null,
     justClaimed ? notice(t('Einladung angenommen. Sichere jetzt deinen Zugang, dann sag zu oder ab.'), 'ok') : null,
     justRecovered ? notice(t('Zugang wiederhergestellt. Dein Wiederherstellungscode bleibt gültig; dein bisheriger persönlicher Link und andere Geräte sind abgemeldet. Für weitere Geräte nimm „Auf weiterem Gerät öffnen“.'), 'ok') : null,
     justJoined ? notice(t('Du bist eingetragen und dabei. Sichere jetzt deinen Zugang.'), 'ok') : null,
     announce.el ? navTarget(announce.el, 'nachricht') : null,
-    navTarget(card(t('Was jetzt?'), h('ul', { class: 'next-steps' }, steps.map((s) => h('li', null, s))), giftBox, timeline(round, { ...(giftable || data.giftDone ? { gift: data.giftDone } : {}), wishFrozen: !!me.wishFrozenAt }),
+    navTarget(nowCard(steps, answer, giftBox,
+      showSteps ? personTimeline({ round, me, teams: data.teams, myTeam: data.myTeam, giftDone: data.giftDone, facts }) : null,
       (round.questions?.mode ?? 0) > 0 ? h('p', { class: 'help-row' }, helpButton()) : null), 'start'),
-    urgentPost,
-    me.rsvp !== 'raus' ? countdownCard(round) : null,
-    navTarget(accessSection, 'zugang'),
-    round.status === 'offen' ? navTarget(rsvpCard, 'zusage') : null,
-    navTarget(drawPart, 'wichtel'),
-    navTarget(personQuestionsCard({ pctx, round }), 'fragen'),
-    navTarget(personAlbumCard({ pctx, data, name }), 'album'),
-    navTarget(mixtapeCard({ pctx, data, name, reload }), 'mixtape'),
-    meta.greeting ? card(null, md(meta.greeting)) : null,
-    round.mode === 'schrott' && me.rsvp !== 'raus' ? navTarget(schrottCard({ meta, round, packages: counts.dabei, storageKey: round.id }), 'schrott') : null,
-    navTarget(card(null, factList(round, meta), me.rsvp !== 'raus' ? calendarButton({ round, meta, role: 'person', url: M.jumpLink(pctx.pid) }) : null), 'infos'),
-    navTarget(emailCard, 'email'),
+    top,
+    more.length ? h('h2', { class: 'group-title' }, t('Mehr zu dieser Runde')) : null,
+    more,
     donationCard(card, { inRound: true }),
     h('p', { class: 'center' }, removeBtn),
   ));
+  if (answer) {
+    const c = root.querySelector('.card-now');
+    c.setAttribute('tabindex', '-1');
+    c.focus({ preventScroll: true });
+    c.scrollIntoView?.({ block: 'start' });
+    say(answer);
+  }
   sectionNav(root);
   announce.apply();
   post?.apply();

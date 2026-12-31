@@ -57,8 +57,127 @@ export function svg(tag, attrs = {}, ...children) {
 
 // ---------- Meldungen ----------
 
-// Erfolgs- und Hinweismeldungen: höflich angesagt, 7 s sichtbar, pausieren bei Maus oder Fokus.
-// Fehlermeldungen: sofort angesagt (role=alert) und bleiben stehen, bis man sie schließt (WCAG 2.2.1, 4.1.3).
+// Seit 2.15 steht eine Rückmeldung dort, wo geklickt wurde: als Zeile direkt unter dem Knopf. Sie bleibt bis zur nächsten
+// Aktion stehen und verdeckt nichts. Schwebende Meldungen gibt es nur noch für Ereignisse ohne Knopf auf der Seite.
+//
+// Schwebend: Hinweise höflich angesagt, 7 s sichtbar, pausieren bei Maus oder Fokus; Fehler sofort angesagt (role=alert)
+// und bleiben stehen, bis man sie schließt (WCAG 2.2.1, 4.1.3).
+
+/** Wiedererkennbarer Schlüssel für ein Bedienelement, damit es nach dem Neuzeichnen wiedergefunden wird. */
+function elementKey(el) {
+  const row = el.closest('li')?.querySelector('.person-name')?.textContent ?? '';
+  const input = el.tagName === 'INPUT' || el.tagName === 'TEXTAREA';
+  return [el.tagName, el.type || '', el.getAttribute('aria-label') || '', el.getAttribute('placeholder') || '',
+    (input ? el.labels?.[0]?.textContent ?? '' : el.textContent).trim().slice(0, 60), row].join('|');
+}
+const cardTitle = (el) => el.closest('.card')?.querySelector('h2, summary')?.textContent.trim() ?? '';
+const CONTROLS = 'button, a, input, textarea, select, summary';
+
+/** Merkt sich ein Bedienelement samt Karte und Abschnitt (mehrere Karten haben z. B. einen Knopf „Speichern“). */
+export function describeControl(el) {
+  return { key: elementKey(el), title: cardTitle(el), nav: el.closest('[data-nav]')?.dataset.nav ?? '' };
+}
+
+/** Findet das gemerkte Element wieder; strict: nur in derselben Karte bzw. demselben Abschnitt. */
+export function findControl(ref, root = document, strict = false) {
+  const same = [...root.querySelectorAll(CONTROLS)].filter((el) => elementKey(el) === ref.key);
+  const inCard = same.find((el) => cardTitle(el) === ref.title && (el.closest('[data-nav]')?.dataset.nav ?? '') === ref.nav)
+    ?? same.find((el) => ref.nav && el.closest('[data-nav]')?.dataset.nav === ref.nav)
+    ?? same.find((el) => ref.title && cardTitle(el) === ref.title);
+  return inCard ?? (strict ? null : same[0] ?? null);
+}
+
+/** Klappt den eingeklappten Bereich eines Abschnitts auf (Sprungmenü, „Frage an die Organisator:in“). */
+export function openFold(el) {
+  const d = el?.matches?.('details') ? el : el?.querySelector?.('details.card-fold');
+  if (d) d.open = true;
+}
+
+let active = null;    // Knopf, dessen Aktion gerade läuft
+let lastNote = null;  // letzte Rückmeldung – muss ein Neuzeichnen der Seite überleben
+const NOTE_ROWS = '.form-actions, .share-bar, .inline-form, .rsvp, .msg-compose, .calendar-row, .add-person, .ex-add, .person-actions, .team-choice, label, p';
+const NOTE_KEEP_MS = 15000;
+const NOTE_NAV_MS = 1500;
+
+/** Stelle für die Rückmeldung: hinter der Knopfzeile; in zugeklappten Bereichen dahinter, sonst wäre sie unsichtbar. */
+function noteAnchor(el) {
+  let anchor = el.closest(NOTE_ROWS) ?? el;
+  for (let d = el.closest('details'); d; d = d.parentElement?.closest('details')) {
+    if (!d.open && !d.querySelector('summary')?.contains(el)) anchor = d;
+  }
+  return anchor;
+}
+
+/** Ersatz, wenn es den Knopf nicht mehr gibt (z. B. nach „Festlegen“): unter der Überschrift derselben Karte. */
+function noteFallback(ref) {
+  const section = (ref.nav && document.querySelector(`[data-nav="${ref.nav}"]`))
+    || (ref.title && [...document.querySelectorAll('.card')].find((c) => cardTitle(c) === ref.title));
+  if (!section) return null;
+  const head = section.querySelector('h2, summary');
+  const fold = head?.closest('details');
+  if (!fold) return head;
+  return fold.open ? fold.querySelector('summary') : fold;
+}
+
+/** Rückmeldung als Zeile im Seitenfluss. */
+export function noteLine(message, kind = 'ok', role = null) {
+  return h('p', { class: ['action-note', `action-note-${kind}`], role },
+    h('span', { class: 'action-note-icon', 'aria-hidden': 'true' }, kind === 'error' ? '!' : kind === 'ok' ? '✓' : 'i'), h('span', null, message));
+}
+
+function placeNote(anchor, { message, kind, ref }, fresh) {
+  const el = noteLine(message, kind, fresh && kind === 'error' ? 'alert' : null);
+  el.noteKey = ref.key;
+  anchor.after(el);
+  return el;
+}
+
+/**
+ * Vorlesen lassen, ohne den Fokus zu bewegen. Eine frisch eingefügte role=status wird oft nicht angesagt, die dauerhafte
+ * Ansage-Region schon.
+ */
+export function announce(message) {
+  const live = document.getElementById('announcer');
+  if (!live) return;
+  live.textContent = '';
+  setTimeout(() => { live.textContent = message; }, 50);
+}
+
+/** Vor einer neuen Aktion: alte Bestätigungen weg; ein Fehler bleibt, bis derselbe Knopf wieder benutzt wird. */
+function clearNotes(ref) {
+  for (const el of document.querySelectorAll('.action-note')) {
+    if (!el.classList.contains('action-note-error') || el.noteKey === ref.key) el.remove();
+  }
+  lastNote = null;
+}
+
+function note(message, kind, el) {
+  const ref = el.isConnected ? describeControl(el) : el.controlRef;
+  if (!ref) return false;
+  const target = el.isConnected ? el : findControl(ref, document, true);
+  const anchor = target ? noteAnchor(target) : noteFallback(ref);
+  if (!anchor) return false;
+  clearNotes(ref);
+  lastNote = { message, kind, ref, at: Date.now() };
+  lastNote.el = placeNote(anchor, lastNote, true);
+  if (kind !== 'error') announce(message); // Fehler: role=alert an der Meldung selbst
+  return true;
+}
+
+/**
+ * Nach dem Neuzeichnen (common.mount): Rückmeldung wieder an ihre Stelle setzen. Hat die Aktion auf eine andere Seite
+ * geführt, erscheint sie dort schwebend.
+ */
+export function restoreNote(navigated) {
+  const n = lastNote;
+  lastNote = null;
+  if (!n || Date.now() - n.at > (navigated ? NOTE_NAV_MS : NOTE_KEEP_MS)) return;
+  const target = navigated ? null : findControl(n.ref, document, true);
+  const anchor = target ? noteAnchor(target) : navigated ? null : noteFallback(n.ref);
+  if (anchor) placeNote(anchor, n, false);
+  else toast(n.message, n.kind, null);
+}
+
 let toastRoot = null;
 let alertRoot = null;
 const TOAST_MS = 7000;
@@ -73,13 +192,19 @@ function regions() {
   }
 }
 
-export function toast(message, kind = 'info') {
+/**
+ * Rückmeldung geben. at = Bedienelement, zu dem sie gehört; ohne Angabe der Knopf, dessen Aktion gerade läuft
+ * (actionButton). null oder kein laufender Knopf: schwebende Meldung.
+ */
+export function toast(message, kind = 'info', at = active) {
+  if (at && note(message, kind, at)) return;
   regions();
   const isError = kind === 'error';
   const close = h('button', { type: 'button', class: 'toast-close', 'aria-label': t('Meldung schließen') }, '✕');
   const el = h('div', { class: ['toast', `toast-${kind}`] }, h('span', { class: 'toast-text' }, message), close);
   const target = isError ? alertRoot : toastRoot;
-  while (target.children.length >= 2) target.firstChild.remove();
+  // Hinweise lösen einander ab, Fehler bleiben zu zweit stehen
+  while (target.children.length >= (isError ? 2 : 1)) target.firstChild.remove();
   target.appendChild(el);
   const remove = () => { el.classList.add('toast-out'); setTimeout(() => el.remove(), 300); };
   close.addEventListener('click', remove);
@@ -102,18 +227,25 @@ export function errorBox(err) {
   return h('div', { class: 'notice notice-error', role: 'alert' }, err?.message || String(err));
 }
 
-/** Button, der während einer asynchronen Aktion gesperrt ist und Fehler anzeigt. */
+/** Button, der während einer asynchronen Aktion gesperrt ist; Rückmeldung und Fehler erscheinen direkt darunter. */
 export function actionButton(label, fn, { cls = 'btn', title } = {}) {
   const b = h('button', { type: 'button', class: cls, title }, label);
   b.addEventListener('click', async () => {
     if (b.disabled) return;
+    // Der Knopf kann während der Aktion verschwinden (Neuzeichnen) – vorher merken, wo er war
+    b.controlRef = describeControl(b);
+    clearNotes(b.controlRef);
+    active = b;
     b.disabled = true;
     b.setAttribute('aria-busy', 'true');
     try {
       await fn(b);
     } catch (e) {
-      toast(e?.message || String(e), 'error');
+      toast(e?.message || String(e), 'error', b);
     } finally {
+      if (active === b) active = null;
+      // Nur ein Teil der Karte wurde neu gezeichnet: Rückmeldung nachsetzen. Steht die Ladeanzeige, macht das common.mount.
+      if (lastNote && !lastNote.el.isConnected && !document.querySelector('.loading')) restoreNote(false);
       b.disabled = false;
       b.removeAttribute('aria-busy');
     }

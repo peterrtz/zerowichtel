@@ -230,11 +230,16 @@ try {
   await step('Countdown und Schnee (an/aus)', async () => {
     const p = pages.Bea;
     await p.waitForSelector('.countdown');
-    await clickText(p, 'Schneefall');
+    // Schalter in der Kopfzeile (2.15): nur auf der Rundenseite sichtbar
+    if (await p.$eval('#snow-toggle', (b) => getComputedStyle(b).display === 'none')) problems.push('Schneefall-Schalter fehlt in der Kopfzeile');
+    await p.bringToFront();
+    await p.click('#snow-toggle');
     await p.waitForSelector('canvas.snow');
+    if (await p.$eval('#snow-toggle', (b) => b.getAttribute('aria-pressed')) !== 'true') problems.push('Schneefall-Schalter: aria-pressed nicht gesetzt');
     await shot(p, 'schnee');
-    await clickText(p, 'Schneefall');
+    await p.click('#snow-toggle');
     await p.waitForFunction(() => !document.querySelector('canvas.snow'), { polling: 100 });
+    if (await p.$eval('#snow-toggle', (b) => b.getAttribute('aria-pressed')) !== 'false') problems.push('Schneefall-Schalter bleibt gedrückt');
   });
 
   await step('Nach der Bescherung: raten, auflösen, danken', async () => {
@@ -262,8 +267,18 @@ try {
     await r.reload();
     await waitText(r, `Dein Wichtel hat sich zu erkennen gegeben: ${gName}`);
     await shot(r, 'aufgeloest');
-    const here = await r.$eval('.timeline .tl-current .tl-label', (e) => e.textContent);
-    if (here !== 'Raten und Danke sagen') problems.push(`Zeitleiste nach der Bescherung: „${here}“`);
+    // Eigene Zeitleiste (2.15): Bea hat geraten und gedankt – der Schritt ist erledigt, es bleibt die Löschung
+    const own = await r.evaluate(() => ({
+      thanked: document.querySelector('.tl-own [data-step="danke"]')?.classList.contains('tl-done'),
+      next: document.querySelector('.tl-own .tl-next')?.dataset.step,
+    }));
+    if (!own.thanked || own.next !== 'loeschung') problems.push(`Zeitleiste nach Tipp und Dank: ${JSON.stringify(own)}`);
+    // Wer noch nicht geraten hat, bekommt genau das als nächsten Schritt
+    const third = Object.keys(pages).find((k) => k !== 'Bea' && k !== 'Cy') ?? 'Ada';
+    await pages[third].reload();
+    await pages[third].waitForSelector('.tl-own .tl-next');
+    const nextThird = await pages[third].$eval('.tl-own .tl-next', (e) => [e.dataset.step, e.querySelector('.tl-chip').textContent].join('|'));
+    if (nextThird !== 'danke|Dein nächster Schritt') problems.push(`Zeitleiste nach der Bescherung (${third}): „${nextThird}“`);
   });
 
   await step('Probelauf ohne Server', async () => {

@@ -1,5 +1,5 @@
 // Rückfragen an die Organisator:in (2.9) – Karten für Teilnehmende und Organisator:in.
-import { h, add, clear, svg, toast, actionButton } from '../lib/dom.js';
+import { h, add, clear, svg, toast, actionButton, openFold } from '../lib/dom.js';
 import * as Q from '../lib/questions.js';
 import { formatShort } from '../lib/dates.js';
 import { t } from '../lib/i18n.js';
@@ -23,6 +23,7 @@ export function helpButton() {
       click: () => {
         const el = document.getElementById('rueckfragen');
         if (!el) return;
+        openFold(el);
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         el.querySelector('textarea')?.focus({ preventScroll: true });
       },

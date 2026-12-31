@@ -47,7 +47,7 @@ function analogCard({ ctx, data, state, save, onChange }) {
           e.helper ? null : h('span', { class: 'hint' }, ' ', t('(wichtelt nicht mit)'))),
         h('span', { class: 'person-actions' },
           link
-            ? h('button', { type: 'button', class: 'btn btn-small btn-primary', on: { click: () => shareText(t('Einladung'), helperInviteText(meta, names[e.pid], helperName, link)) } }, t('Link an Helfer:in'))
+            ? h('button', { type: 'button', class: 'btn btn-small btn-primary', on: { click: (ev) => shareText(t('Einladung'), helperInviteText(meta, names[e.pid], helperName, link), ev.currentTarget) } }, t('Link an Helfer:in'))
             : chip(p?.claimed ? t('angenommen') : t('Einladung offen'), p?.claimed ? 'ok' : 'warn'),
           h('button', { type: 'button', class: 'btn btn-small btn-ghost', on: { click: () => { state.analog.splice(i, 1); change(); } } }, t('Entfernen'))));
     }));
@@ -71,13 +71,13 @@ function analogCard({ ctx, data, state, save, onChange }) {
     const addBtn = h('button', {
       type: 'button', class: 'btn btn-small',
       on: {
-        click: () => {
+        click: (ev) => {
           const pid = selAnalog.value;
           const helper = selHelper.value;
-          if (!pid || !helper) return toast(t('Bitte die Person ohne Smartphone und die Helfer:in wählen.'), 'error');
+          if (!pid || !helper) return toast(t('Bitte die Person ohne Smartphone und die Helfer:in wählen.'), 'error', ev.currentTarget);
           if (helper === EXTERNAL) {
             const n = extName.value.trim().slice(0, ANALOG_HELPER_NAME_MAX);
-            if (!n) return toast(t('Bitte den Namen der Helfer:in angeben.'), 'error');
+            if (!n) return toast(t('Bitte den Namen der Helfer:in angeben.'), 'error', ev.currentTarget);
             state.analog.push({ pid, helper: null, helperName: n });
           } else {
             state.analog.push({ pid, helper });
@@ -128,7 +128,7 @@ function seenSection({ ctx, data, reload }) {
     const actions = h('div', { class: 'person-actions' });
     if (!p.drawSeen) {
       add(actions,
-        h('button', { type: 'button', class: 'btn btn-small', on: { click: () => shareText(t('Erinnerung'), personText(p)) } }, t('Erinnern')),
+        h('button', { type: 'button', class: 'btn btn-small', on: { click: (ev) => shareText(t('Erinnerung'), personText(p), ev.currentTarget) } }, t('Erinnern')),
         round.emailEnabled && p.hasEmail && p.notify && !(p.drawRemindedAt && nowSec() - p.drawRemindedAt < 20 * 3600)
           ? actionButton(t('Per E-Mail'), async () => {
             await M.remindDraw(ctx, p.id);
@@ -152,7 +152,7 @@ function seenSection({ ctx, data, reload }) {
       : t('Erst wenn jemand seine Seite nach der Ziehung einmal öffnet, bekommt sein Wichtel die Wunschliste. Du siehst nur, ob jemand nachgesehen hat – nicht, wen er beschenkt.')),
     list,
     pending.length > 1
-      ? h('p', null, h('button', { type: 'button', class: 'btn btn-small', on: { click: () => shareText(t('Erinnerung'), groupText) } }, t('Sammel-Erinnerung teilen')))
+      ? h('p', null, h('button', { type: 'button', class: 'btn btn-small', on: { click: (ev) => shareText(t('Erinnerung'), groupText, ev.currentTarget) } }, t('Sammel-Erinnerung teilen')))
       : null);
 }
 
@@ -211,11 +211,11 @@ function teamCard({ ctx, data, reload }) {
           sel.disabled = true;
           try {
             await M.setPersonTeam(ctx, p.id, sel.value || null);
-            toast(t('Team für {name} gespeichert.', { name: p.name }), 'ok');
+            toast(t('Team für {name} gespeichert.', { name: p.name }), 'ok', sel);
             reload();
           } catch (e) {
             sel.disabled = false;
-            toast(e.message, 'error');
+            toast(e.message, 'error', sel);
           }
         });
         return h('li', null, h('span', null, p.name), sel);
@@ -326,10 +326,10 @@ export async function adminDrawSection({ ctx, data, reload }) {
       const addEx = h('button', {
         type: 'button', class: 'btn btn-small',
         on: {
-          click: () => {
+          click: (ev) => {
             const [a, b] = [selA.value, selB.value];
-            if (!a || !b || a === b) return toast(t('Bitte zwei verschiedene Personen wählen.'), 'error');
-            if (state.exclusions.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) return toast(t('Dieser Ausschluss besteht schon.'), 'error');
+            if (!a || !b || a === b) return toast(t('Bitte zwei verschiedene Personen wählen.'), 'error', ev.currentTarget);
+            if (state.exclusions.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) return toast(t('Dieser Ausschluss besteht schon.'), 'error', ev.currentTarget);
             state.exclusions.push([a, b]);
             change();
           },

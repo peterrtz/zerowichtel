@@ -7,7 +7,7 @@ Wichteln und Schrottwichteln ohne Konto – als PWA, Ende-zu-Ende-verschlüsselt
 - Die Ziehung läuft im Browser der Organisator:in; jede Zuordnung wird sofort für die jeweilige Person versiegelt.
 - Jede Runde wird spätestens 14 Tage nach dem Wichteldatum endgültig gelöscht.
 
-Version 2.14.1 · Lizenz: [EUPL-1.2](LICENSE)
+Version 2.15.0 · Lizenz: [EUPL-1.2](LICENSE)
 
 Weitere Dokumente: [Installation (Docker + Caddy)](docs/INSTALL-DOCKER-CADDY.md) · [Ohne Docker](docs/INSTALL-OHNE-DOCKER.md) · [Server-Aufbau und API](docs/SERVER.md) · [Sicherheit](docs/SECURITY.md) · [Verarbeitungsverzeichnis und TOM (Entwurf)](docs/DATENSCHUTZ-VVT.md) · [Änderungen](CHANGELOG.md)
 
@@ -25,6 +25,7 @@ Weitere Dokumente: [Installation (Docker + Caddy)](docs/INSTALL-DOCKER-CADDY.md)
 | 2.0 | Server in Node.js (ohne npm-Pakete), gleiche API, Datenübernahme in beide Richtungen geprüft | fertig |
 | 2.3 | Gruppenlink (optional), Checkliste, „Was jetzt?“, Zeitleiste, Einladungskarten, Steckbrief, Tracking-Bereinigung, Päckchen, Rätselhinweise, Raten/Auflösen/Danke, Countdown/Schnee, Ideen-Würfel, Probelauf, englische Oberfläche | fertig |
 | 2.5 | Team-Wichteln: Teams beschenken Teams, Teamwahl durch Teilnehmende, gemeinsamer Team-Wunschzettel; Update- und Rückweg-Test gegen 2.4.0-Daten; Sicherheitsreview R2 | fertig |
+| 2.15.0 | Datenschutz: Länge der Chiffretexte verrät weder Namen noch Zuordnung (feste Größen); Ziehung mit großen Teams; persönliche Seite nach Phasen mit eigener Zeitleiste, ein Hauptknopf bei den Wünschen, Rückmeldung direkt am Knopf; Tests und Release-Entwurf über GitHub Actions | fertig |
 | 2.14.1 | Sicherheit: Rate-Limit nimmt hinter einem Reverse Proxy den letzten `X-Forwarded-For`-Eintrag (den der Client nicht fälschen kann) | fertig |
 | 2.14.0 | Nachricht der Organisator:in an alle (Ende-zu-Ende-verschlüsselt, optional mit den eigenen offenen Aufgaben jeder Person, Hinweis-Mail ohne Inhalt); Wichtelpost mit offenen Fragen oben, Zahl im Sprungmenü und „neu“-Markierung; anonyme Rückfragen samt Antwort auf allen eigenen Geräten; Zugang gilt als gesichert, wenn der Link von außen geöffnet oder der Code eingelöst wurde | fertig |
 | 2.13.2 | „Auf weiterem Gerät öffnen“ (QR-Code mit dem persönlichen Link, beide Geräte bleiben angemeldet); veralteter Zugang wird erklärt statt „Nicht gefunden“ | fertig |
@@ -49,6 +50,7 @@ datenschutz: zero-knowledge          # Schlüssel nur im URL-Fragment
 krypto:
   symmetrisch: AES-256-GCM            # jede Verschlüsselung per AAD an Zweck/Runde/Person gebunden
   asymmetrisch: X25519 + HKDF-SHA-256 # deterministisch aus dem Personen-Geheimnis abgeleitet
+  laengen: feste Größen je Feldart     # Auffüllen vor dem Verschlüsseln (ab 2.15, public/js/lib/padding.js); Fotos ausgenommen
   bibliotheken: keine                 # Browser: nur WebCrypto; Server: nur node:crypto
 server:
   laufzeit: node.js >= 24.7          # node:sqlite, crypto.argon2, chacha20-poly1305 eingebaut
@@ -146,7 +148,14 @@ npm run release        # prüft SW-Liste, setzt SRI im Paket, dist/RELEASE.json,
 npm run verify -- https://wichteln.example.org   # vergleicht die ausgelieferten Dateien mit dist/RELEASE.json
 ```
 
-Das Paket in `dist/` enthält nur, was auf den Server gehört (ohne Tests und Entwicklungsdateien). `dist/RELEASE.json` sollte zusammen mit dem Quellcode veröffentlicht werden (z. B. als Release-Anhang), damit jede:r eine Installation nachprüfen kann.
+Das Paket in `dist/` enthält nur, was auf den Server gehört (ohne Tests und Entwicklungsdateien). `RELEASE.json` liegt auch im ZIP, damit jede:r eine Installation nachprüfen kann.
+
+So entsteht ein Release auf GitHub:
+
+1. Version in `server/app.mjs`, `package.json`, `package-lock.json` und README anheben, Abschnitt `## <version> – <Datum>` im [CHANGELOG](CHANGELOG.md) schreiben, nach `main` bringen.
+2. Tag `v<version>` auf diesen Stand setzen und pushen.
+3. `.github/workflows/release.yml` testet, baut das Paket und legt einen **Entwurf** an: ZIP, SHA-256-Prüfsumme und der CHANGELOG-Abschnitt als Beschreibung (`bin/release-notes.mjs`; bricht ab, wenn Tag, Version und CHANGELOG nicht zusammenpassen).
+4. Entwurf ansehen und von Hand veröffentlichen.
 
 ## Lokale Entwicklung
 
@@ -161,15 +170,19 @@ ZW_CONFIG=dev/config.dev.json node server/main.mjs codes create --label dev
 npm install                        # nur Testwerkzeuge (eslint, jsdom, puppeteer-core, axe-core)
 npm run lint                       # ESLint
 npm test                           # node:test – Krypto, Links, Markdown, Ziehung, Regeln, Server-Bausteine, Mailer (Fake-SMTP mit TLS), Parallelzugriffe
-node tests/api/run.mjs             # API-Testsuite über HTTP (65 Tests)
-ZW_OLD_ROOT=/tmp/zw-24 node tests/upgrade/from-2.4.mjs   # Update 2.4.0 → 2.5 → 2.4.0 → 2.5 mit echten Daten (git worktree add /tmp/zw-24 v2.4.0): Fristen, Rechte, Löschung, Rate-Limit, E-Mail, Admin-Bereich
+npm run test:all                   # Lint, Unit, API samt Fuzzing, Ende-zu-Ende, UI – ohne Browser
+node tests/api/run.mjs             # API-Testsuite über HTTP: Fristen, Rechte, Löschung, Rate-Limit, E-Mail, Admin-Bereich
+ZW_OLD_ROOT=/tmp/zw-24 node tests/upgrade/from-2.4.mjs   # Update 2.4.0 → 2.5 → 2.4.0 → 2.5 (ZW_OLD_ROOT = Quellstand 2.4.0)
 node tests/api/fuzz.mjs 4000       # Fuzzing aller Endpunkte über HTTP
 node tests/e2e/flow.mjs            # Meilenstein 1 gegen echten Server, prüft DB auf Klartext
 node tests/e2e/draw-flow.mjs       # Meilenstein 2: Regeln, Ziehung, Wünsche, Wichtelpost
 node tests/ui/smoke.mjs            # PWA in jsdom, prüft auch: kein innerHTML im Code
 node tests/ui/hostile.mjs          # feindliche Inhalte (HTML, javascript:-Links)
 CHROME_PATH=/pfad/zu/chrome npm run test:browser                  # alle Browser-Durchläufe inkl. WCAG 2.2 AA (axe-core)
+CHROME_PATH=/pfad/zu/chrome npm run test:dates                    # Auswahl davon an festen Tagen: 10.12., 24.12., 15.7. (Adventstürchen!)
 ```
+
+Auf GitHub läuft `npm run test:all` samt Paketbau bei jedem Pull Request und jedem Stand auf `main`, die Browser-Durchläufe jede Nacht und auf Knopfdruck (`.github/workflows/test.yml`; nur Leserechte, keine Secrets, Actions auf Commit-SHAs festgelegt).
 
 Gegenprobe mit der PHP-Version 1.2.1 – dieselben API-Tests und die Datenübernahme in beide Richtungen:
 
@@ -182,10 +195,11 @@ ZW_PHP_ROOT=/tmp/zw-php node tests/api/migration.mjs
 ## Aufbau
 
 ```text
-public/                    die PWA (unverändert seit 1.2)
+public/                    die PWA
   index.html, css/app.css, manifest.webmanifest, sw.js, icons/
   js/app.js                Router (alles im URL-Fragment)
   js/lib/crypto.js         WebCrypto: AES-GCM, HKDF, X25519-Versiegelung, Wiederherstellungscode
+  js/lib/padding.js        feste Größen je Feldart vor dem Verschlüsseln
   js/lib/draw.js           Ziehungsalgorithmus
   js/lib/rules.js          Schrottwichteln: Aktionen, Vorlagen, Validierung, Würfel
   js/lib/model.js          Fachlogik: verschlüsselt alles, bevor es den Server erreicht
@@ -224,4 +238,4 @@ Die App zeigt diese Angaben unter `#lizenzen` (Link „Lizenzen“ im Fußbereic
 
 Pro Paar gibt es ein Postfach mit Paarschlüssel M und **getrennten** Tokens für Wichtel und Beschenkte:n. So kann die beschenkte Person keine Fragen „als Wichtel“ stellen und der Wichtel keine Wünsche überschreiben.
 
-Offen benannte Restrisiken: Zugriffsmuster (Zeitpunkte) sind für den Betreiber sichtbar; wer Link oder Wiederherstellungscode besitzt, hat Zugang; eine Organisator:in mit Entwicklerwerkzeugen könnte die Ziehung im eigenen Browser mitschneiden.
+Offen benannte Restrisiken: Zugriffsmuster (Zeitpunkte) und die grobe Größe verschlüsselter Inhalte sind für den Betreiber sichtbar; wer Link oder Wiederherstellungscode besitzt, hat Zugang; eine Organisator:in mit Entwicklerwerkzeugen könnte die Ziehung im eigenen Browser mitschneiden.

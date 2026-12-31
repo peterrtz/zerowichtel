@@ -148,10 +148,10 @@ async function renderPanel(root) {
         h('p', { class: 'hint' }, 'Der Code steht im Text und im Link. Wer ihn hat, kann Runden anlegen – also wie ein Passwort weitergeben.'),
       ));
       label.value = '';
-      toast('Code erzeugt.', 'ok');
+      toast('Code erzeugt.', 'ok', btn);
       refreshList();
     } catch (e) {
-      toast(e?.message || String(e), 'error');
+      toast(e?.message || String(e), 'error', btn);
     } finally {
       btn.disabled = false;
     }

@@ -179,7 +179,7 @@ export function renderAnalogRound(root) {
       ev.preventDefault();
       const hadPairs = !!s.pairs;
       const err = addPerson(s, nameIn.value);
-      if (err) return toast(err, 'error');
+      if (err) return toast(err, 'error', addForm.querySelector('button'));
       if (hadPairs) toast(t('Die Liste hat sich geändert – bitte neu auslosen.'), 'info');
       change();
       body.querySelector('.add-person input')?.focus();
@@ -211,10 +211,10 @@ export function renderAnalogRound(root) {
         h('div', { class: 'ex-add' }, selA, selB, h('button', {
           type: 'button', class: 'btn btn-small',
           on: {
-            click: () => {
+            click: (ev) => {
               const [a, b] = [selA.value, selB.value];
-              if (!a || !b || a === b) return toast(t('Bitte zwei verschiedene Personen wählen.'), 'error');
-              if (s.exclusions.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) return toast(t('Dieser Ausschluss besteht schon.'), 'error');
+              if (!a || !b || a === b) return toast(t('Bitte zwei verschiedene Personen wählen.'), 'error', ev.currentTarget);
+              if (s.exclusions.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) return toast(t('Dieser Ausschluss besteht schon.'), 'error', ev.currentTarget);
               s.exclusions.push([a, b]);
               s.pairs = null;
               change();

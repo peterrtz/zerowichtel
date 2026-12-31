@@ -136,6 +136,8 @@ try {
     const focused = await pa.evaluate(() => document.activeElement?.classList.contains('reveal-name'));
     if (!focused) problems.push('Nach dem Auspacken steht der Fokus nicht auf dem Namen');
     await pa.evaluate(() => [...document.querySelectorAll('summary')].filter((x) => /Rätselhinweise|Ideen-Würfel|Steckbrief/.test(x.textContent)).forEach((x) => x.click()));
+    // Einblenden (.reveal-in, 0,5 s) abwarten: Halb durchsichtige Schrift meldet axe sonst unter Last als Kontrastfehler
+    await pa.evaluate(() => Promise.all((document.querySelector('.card-reveal')?.getAnimations({ subtree: true }) ?? []).map((x) => x.finished.catch(() => {}))));
     await axe(pa, 'Nach der Ziehung mit Hinweisen, Würfel, Steckbrief');
     srv.sql("UPDATE rounds SET wish_deadline = CAST(strftime('%s','now') AS INTEGER) - 7200, event_date = CAST(strftime('%s','now') AS INTEGER) - 3600");
     await pa.reload(); await waitText(pa, 'Wer war’s?'); await axe(pa, 'Nach der Bescherung');

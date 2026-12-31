@@ -52,6 +52,8 @@ async function clickText(page, label, within = 'body') {
   }, label, within);
   if (!ok) throw new Error(`Kein Element „${label}“`);
 }
+/** Eingeklappte Karten um ein Element aufklappen (seit 2.15 steht Nebensächliches unter „Mehr zu dieser Runde“). */
+const unfold = (page, sel) => page.$eval(sel, (el) => { for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; });
 async function step(name, fn) {
   steps++;
   await fn();
@@ -114,7 +116,7 @@ try {
     await a.reload();
     await a.waitForSelector('#section-nav');
     const keys = await navKeys(a);
-    for (const k of ['start', 'zugang', 'album', 'mixtape', 'infos']) if (!keys.includes(k)) problems.push(`Abschnitt ${k} fehlt im Menü (${keys})`);
+    for (const k of ['start', 'zugang', 'wuensche', 'album', 'mixtape', 'details']) if (!keys.includes(k)) problems.push(`Abschnitt ${k} fehlt im Menü (${keys})`);
     if (await a.$eval('#section-nav .nav-list', (e) => getComputedStyle(e).display) !== 'none') problems.push('Liste auf dem Handy nicht eingeklappt');
     await a.click('#section-nav .nav-toggle');
     if (await a.$eval('#section-nav .nav-toggle', (e) => e.getAttribute('aria-expanded')) !== 'true') problems.push('aria-expanded nicht gesetzt');
@@ -139,6 +141,7 @@ try {
     for (const c of ['Plätzchen', 'Markt']) {
       await (await b.$('#album-file')).uploadFile(join(FIX, 'kerze.png'));
       await b.waitForFunction(() => /Hochladen/.test(document.querySelector('#adventsalbum .album-stage')?.textContent ?? ''), { timeout: 20000 });
+      await unfold(b, '#album-caption');
       await b.type('#album-caption', c);
       await clickText(b, 'Hochladen', '#adventsalbum');
       await waitText(b, 'Foto geteilt.');
@@ -181,7 +184,8 @@ try {
       right: Math.round(window.innerWidth - document.getElementById('section-nav').getBoundingClientRect().right),
     }));
     if (vis.toggle !== 'none' || vis.list !== 'flex' || vis.right > 30) problems.push(`Desktop-Leiste: ${JSON.stringify(vis)}`);
-    await a.click('#section-nav .nav-item[data-key="infos"]');
+    await a.click('#section-nav .nav-item[data-key="details"]');
+    if (!(await a.$eval('details[data-nav="details"]', (d) => d.open))) problems.push('Menü klappt „Details zur Runde“ nicht auf');
     await a.waitForFunction(() => document.querySelector('#section-nav .nav-item[aria-current="true"]'), { timeout: 5000 }).catch(() => problems.push('kein aktueller Abschnitt markiert'));
     // per Tastatur auf „Adventsalbum“ (Tab vom Menüpunkt davor) – dann gilt :focus-visible
     await a.evaluate(() => { const b = document.querySelector('#section-nav .nav-item[data-key="album"]'); b.previousElementSibling.focus(); });
