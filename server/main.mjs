@@ -23,7 +23,7 @@ import { backup } from './backup.mjs';
 import { cleanup } from './cleanup.mjs';
 import { ROOT, loadConfig } from './config.mjs';
 import { SCHEMA_VERSION, openDb, value } from './db.mjs';
-import { createServer, loadStatic } from './http.mjs';
+import { createServer, loadMusic, loadStatic } from './http.mjs';
 import { mailerFromConfig } from './mail/mailers.mjs';
 
 const [cmd = 'help', ...args] = process.argv.slice(2);
@@ -45,7 +45,7 @@ function serve(config, db) {
   }
   let testNow = null;
   const clock = () => testNow ?? Math.floor(Date.now() / 1000);
-  const makeApp = (c) => new App(db, c, { mailer: mailerFromConfig(c), clock });
+  const makeApp = (c) => new App(db, c, { mailer: mailerFromConfig(c), clock, musicFile: loadMusic(c.music) });
   let app = makeApp(config);
 
   const server = createServer({ getApp: () => app, files: loadStatic(join(ROOT, 'public')), setTestNow: testClock ? (n) => { testNow = n; } : null });

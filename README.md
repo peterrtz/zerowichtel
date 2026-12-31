@@ -206,8 +206,7 @@ public/                    die PWA
   js/lib/markdown.js       Markdown-light → DOM (ohne innerHTML)
   js/views/                Ansichten
   js/vendor/qrcode.mjs     qrcode-generator 2.0.4 (MIT), siehe vendor/README.md
-  js/lib/music.js          Hintergrundmusik (Notensymbol oben rechts, startet nie von selbst)
-  audio/                   Musikdatei – Pixabay-Inhaltslizenz, NICHT EUPL (siehe Lizenzen)
+  js/lib/music.js          Hintergrundmusik des Betreibers (nur mit eigener Datei, startet nie von selbst)
 server/                    Node.js, nur eingebaute Module – Details in docs/SERVER.md
   main.mjs                 Einstieg: zw serve | check | codes | admin | cleanup
   http.mjs                 HTTP-Server, statische Dateien, Sicherheitsheader
@@ -223,10 +222,11 @@ ZeroWichtel steht unter der [EUPL-1.2](LICENSE). Ausgenommen sind:
 
 | Bestandteil | Herkunft | Lizenz |
 | --- | --- | --- |
-| `public/audio/christmas-background-music.mp3` | „Christmas – Christmas Background Music“ von [starostin](https://pixabay.com/de/users/starostin-46826676/), [Pixabay Audio 438875](https://pixabay.com/de/music/weihnachten-christmas-christmas-background-music-438875/); für das Web auf 128 kbit/s verkleinert, Metadaten entfernt | [Pixabay-Inhaltslizenz](https://pixabay.com/de/service/license-summary/) – Nutzung als Teil der App; nicht einzeln weiterverbreiten |
 | `public/js/vendor/qrcode.mjs` | qrcode-generator 2.0.4, Kazuhiko Arase | MIT |
 
-Die App zeigt diese Angaben unter `#lizenzen` (Link „Lizenzen“ im Fußbereich). Das Pixabay-Lizenzzertifikat zum Download liegt beim Betreiber und nicht im Repository (es enthält den Pixabay-Benutzernamen).
+Die App zeigt diese Angaben unter `#lizenzen` (Link „Lizenzen“ im Fußbereich).
+
+Musik liefert ZeroWichtel nicht mit. Wer Hintergrundmusik anbieten möchte, legt eine eigene Datei neben `config.json` und trägt sie unter `music` ein (siehe `config.example.json`). Ob und wie sie verwendet werden darf, richtet sich nach ihrer Lizenz.
 
 ## Sicherheitsmodell in Kürze
 

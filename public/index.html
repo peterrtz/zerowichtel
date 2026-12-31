@@ -30,7 +30,7 @@
       <button type="button" class="theme-toggle snow-toggle" id="snow-toggle" aria-label="Schneefall" aria-pressed="false" title="Schneefall ein- oder ausschalten" data-i18n-label data-i18n-title hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5M4.6 11l3.4-1-.9-3.4M19.4 13l-3.4 1 .9 3.4M19.4 11l-3.4-1 .9-3.4M4.6 13l3.4 1-.9 3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <button type="button" class="theme-toggle music-toggle" id="music-toggle" aria-label="Hintergrundmusik" aria-pressed="false" title="Hintergrundmusik einschalten" data-i18n-label>
+      <button type="button" class="theme-toggle music-toggle" id="music-toggle" aria-label="Hintergrundmusik" aria-pressed="false" title="Hintergrundmusik einschalten" data-i18n-label hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9 17.5V6.2a1 1 0 0 1 .76-.97l9-2.25A1 1 0 0 1 20 4v11.5a3 3 0 1 1-2-2.83V7.28l-7 1.75v8.47a3 3 0 1 1-2-2.83z"/><path class="music-off" d="M3.5 3.5l17 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       </button>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Design umschalten">
@@ -63,7 +63,7 @@
       </label>
       <button type="button" class="linklike" id="lang-toggle" lang="en">English</button>
       <a class="footer-source" id="source-link" href="https://github.com/peterrtz/zerowichtel" rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M5.5 4 1.75 8l3.75 4M10.5 4l3.75 4-3.75 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n>Quellcode</span></a>
-      <span class="footer-legal" data-i18n>EUPL-1.2 · Musik: starostin (Pixabay)</span>
+      <span class="footer-legal">EUPL-1.2<span id="music-credit"></span></span>
     </div>
   </footer>
 </body>

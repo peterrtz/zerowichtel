@@ -160,7 +160,7 @@ function accessibility(info) {
         h('li', null, 'Schaltflächen auf Touch-Geräten mindestens 44 × 44 Pixel.'),
         h('li', null, 'Weniger Bewegung, wenn das Gerät „Bewegung reduzieren“ eingestellt hat; Würfel ohne Animation.'),
         h('li', null, 'Codes und Links gibt es immer auch als Text, nicht nur als QR-Code.'),
-        h('li', null, 'Hintergrundmusik startet nie von selbst und lässt sich jederzeit mit dem Notensymbol oben rechts ausschalten.'),
+        h('li', null, 'Hintergrundmusik (falls der Betreiber welche anbietet) startet nie von selbst und lässt sich jederzeit mit dem Notensymbol oben rechts ausschalten.'),
         h('li', null, 'Schneefall ist aus, bis du ihn mit dem Schneeflocken-Symbol oben rechts einschaltest, und erscheint nie bei „Bewegung reduzieren“. Das Auspacken der Zuordnung kommt dann ohne Animation aus.'),
         h('li', null, 'Die App gibt es auf Deutsch und Englisch (Umschalter im Fußbereich); die Rechtstexte nur auf Deutsch.'))),
     card('Bekannte Einschränkungen',
@@ -180,20 +180,28 @@ function accessibility(info) {
 const ext = (href, text) => h('a', { href, rel: 'noopener noreferrer' }, text);
 const SOURCE = 'https://github.com/peterrtz/zerowichtel';
 
+/** Angaben des Betreibers zur Hintergrundmusik (config.json „music“); Links nur mit https. */
+function musicCard(m) {
+  const linked = (text, url) => (/^https:\/\//.test(url ?? '') ? ext(url, text || url.replace(/^https:\/\//, '')) : text);
+  const rows = [
+    [t('Titel'), m.title],
+    [t('Urheber'), linked(m.author, m.authorUrl)],
+    [t('Quelle'), linked('', m.sourceUrl)],
+    [t('Lizenz'), linked(m.license, m.licenseUrl)],
+    [t('Bearbeitung'), m.note],
+  ].filter(([, v]) => v);
+  return card(t('Hintergrundmusik'),
+    rows.length ? h('dl', { class: 'facts' }, rows.map(([k, v]) => [h('dt', null, k), h('dd', null, v)])) : null,
+    h('p', { class: 'hint' }, t('Die Musik hat der Betreiber dieser Seite ausgewählt; sie gehört nicht zu ZeroWichtel und steht nicht unter der EUPL. Sie wird von diesem Server geladen – erst, wenn du sie über das Notensymbol einschaltest.')));
+}
+
 function licenses(info) {
   return [
     h('h1', null, t('Lizenzen und Quellen')),
     card('ZeroWichtel',
       h('p', null, t('Quellcode und App stehen unter der'), ' ', ext('https://interoperable-europe.ec.europa.eu/collection/eupl/eupl-text-eupl-12', 'European Union Public Licence (EUPL) 1.2'), '. ', t('Ausgenommen sind die unten genannten Bestandteile; für sie gelten ihre eigenen Lizenzen.')),
       h('p', null, t('Quellcode:'), ' ', ext(info.sourceUrl || SOURCE, (info.sourceUrl || SOURCE).replace(/^https:\/\//, '')))),
-    card(t('Hintergrundmusik'),
-      h('dl', { class: 'facts' },
-        h('dt', null, t('Titel')), h('dd', null, '„Christmas – Christmas Background Music“'),
-        h('dt', null, t('Urheber')), h('dd', null, ext('https://pixabay.com/de/users/starostin-46826676/', 'starostin'), ' ', t('auf Pixabay')),
-        h('dt', null, t('Quelle')), h('dd', null, ext('https://pixabay.com/de/music/weihnachten-christmas-christmas-background-music-438875/', 'pixabay.com – Audio 438875')),
-        h('dt', null, t('Lizenz')), h('dd', null, ext('https://pixabay.com/de/service/license-summary/', t('Pixabay-Inhaltslizenz')), ' ', t('(Pixabay, eine Marke der Canva Germany GmbH, Berlin)')),
-        h('dt', null, t('Bearbeitung')), h('dd', null, t('für das Web verkleinert (MP3, 128 kbit/s), Metadaten entfernt'))),
-      h('p', { class: 'hint' }, t('Die Musikdatei steht nicht unter der EUPL. Sie ist Teil dieser App und darf nicht einzeln weiterverbreitet werden. Sie wird von diesem Server geladen – erst, wenn du die Musik über das Notensymbol einschaltest; Pixabay erfährt davon nichts.'))),
+    info.music ? musicCard(info.music) : null,
     card(t('Weitere Bestandteile'),
       h('ul', null,
         h('li', null, t('QR-Codes:'), ' ', ext('https://github.com/kazuhikoarase/qrcode-generator', 'qrcode-generator'), ' ', t('2.0.4 von Kazuhiko Arase, MIT-Lizenz. „QR Code“ ist eine Marke der DENSO WAVE INCORPORATED.')),

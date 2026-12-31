@@ -221,6 +221,9 @@ try {
     const calm = await newPage();
     await calm.goto(srv.base);
     await calm.waitForSelector('h1');
+    // Ohne Musikdatei des Betreibers: kein Notensymbol, keine Musikangaben
+    expect(await calm.$eval('#music-toggle', (b) => b.getBoundingClientRect().width === 0), 'Notensymbol ohne Musikdatei');
+    expect(await calm.$eval('.footer-legal', (e) => e.textContent) === 'EUPL-1.2', 'Fußzeile nennt Musik, obwohl es keine gibt');
     expect(await calm.$eval('#snow-toggle', (b) => b.getBoundingClientRect().width === 0), 'Schalter auf der Startseite sichtbar');
     await calm.close();
   });

@@ -101,6 +101,13 @@ for item in public server config.example.json package.json LICENSE README.md CHA
 done
 chown -R root:root "$BASE_DIR/build.new"
 chmod -R u=rwX,go=rX "$BASE_DIR/build.new"
+# Bis 2.14 lag die Hintergrundmusik im Paket, seitdem liefert ZeroWichtel keine mehr mit: vorhandene Datei neben die config.json
+OLD_MUSIC="$BASE_DIR/build/app/public/audio/christmas-background-music.mp3"
+if [[ -f "$OLD_MUSIC" && -d "$BASE_DIR/config" && ! -e "$BASE_DIR/config/music.mp3" ]]; then
+  install -m 640 -o root -g "$WWW_UID" "$OLD_MUSIC" "$BASE_DIR/config/music.mp3"
+  warn "Hintergrundmusik ist nicht mehr Teil des Pakets. Bisherige Datei gesichert: ${BASE_DIR}/config/music.mp3"
+  warn "Weiter anbieten: in ${BASE_DIR}/config/config.json den Eintrag „music“ ergänzen (Vorlage: config.example.json)."
+fi
 rm -rf "$BASE_DIR/build.old"
 [[ -e "$BASE_DIR/build" ]] && mv "$BASE_DIR/build" "$BASE_DIR/build.old"
 mv "$BASE_DIR/build.new" "$BASE_DIR/build"

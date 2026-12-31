@@ -163,7 +163,7 @@ main:focus, main:focus-visible { outline: none; }
 .theme-toggle[data-mode="dark"] .icon-sun { display: block; }
 .theme-toggle[data-mode="dark"] .icon-moon { display: none; }
 /* Musik: aus = Note durchgestrichen, an = hervorgehoben (Zustand nicht nur über Farbe) */
-.snow-toggle[hidden] { display: none; }
+.snow-toggle[hidden], .music-toggle[hidden] { display: none; }
 .snow-toggle[aria-pressed="true"], .music-toggle[aria-pressed="true"] { background: var(--fir); border-color: var(--fir); color: var(--paper); }
 .snow-toggle[aria-pressed="true"]:hover, .music-toggle[aria-pressed="true"]:hover { background: var(--fir-2); }
 .music-toggle[aria-pressed="true"] .music-off { display: none; }

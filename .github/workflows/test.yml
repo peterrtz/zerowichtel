@@ -30,6 +30,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: PDF-Werkzeuge (prüfen das Erinnerungsalbum)
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends qpdf poppler-utils
       - run: npm ci --ignore-scripts
       - run: npm run test:all
       - name: Paket lässt sich bauen
@@ -48,6 +50,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: PDF-Werkzeuge (prüfen das Erinnerungsalbum)
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends qpdf poppler-utils
       - run: npm ci --ignore-scripts
       - name: Chrome finden (im Runner vorinstalliert)
         run: |

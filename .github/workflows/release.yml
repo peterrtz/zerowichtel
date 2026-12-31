@@ -25,6 +25,8 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      - name: PDF-Werkzeuge (prüfen das Erinnerungsalbum)
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends qpdf poppler-utils
       - run: npm ci --ignore-scripts
       - run: npm run test:all
 

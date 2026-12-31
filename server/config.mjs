@@ -44,6 +44,8 @@ export const DEFAULTS = {
   // round_mb = Speicher je Runde, person_photos = Fotos je Person – Ausgangswerte; im Admin-Bereich änderbar (2.13.1)
   album: { enabled: true, round_mb: 60, person_photos: 20 },
   mail: { transport: null, from_email: '', from_name: 'ZeroWichtel' },
+  // Hintergrundmusik (2.15): eigene Datei neben config.json; ohne Eintrag gibt es kein Notensymbol
+  music: null,
 };
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -56,6 +58,23 @@ function safeSourceUrl(v) {
     if (u.protocol === 'https:' && !u.username && !u.password && u.href.length <= 300) return u.href;
   } catch { /* Standard */ }
   return DEFAULTS.source_url;
+}
+
+/** Musik des Betreibers: Datei im Ordner der config.json (nur Dateiname) und Angaben zu Urheber und Lizenz. */
+function musicConfig(v, baseDir) {
+  if (!isObj(v) || typeof v.file !== 'string' || !/^[\w-][\w .-]{0,99}\.(mp3|m4a|ogg)$/i.test(v.file)) return null;
+  const text = (x) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, 200) : '');
+  const url = (x) => {
+    try {
+      const u = new URL(String(x));
+      return u.protocol === 'https:' && !u.username && !u.password && u.href.length <= 300 ? u.href : '';
+    } catch { return ''; }
+  };
+  return {
+    path: join(baseDir, v.file),
+    title: text(v.title), author: text(v.author), author_url: url(v.author_url), source_url: url(v.source_url),
+    license: text(v.license), license_url: url(v.license_url), note: text(v.note),
+  };
 }
 
 /** Ergänzt Standardwerte und prüft Pflichtangaben. Wirft bei unbrauchbarer Konfiguration. */
@@ -80,6 +99,7 @@ export function normalizeConfig(input, baseDir = process.cwd()) {
   cfg.server_key_raw = key;
 
   cfg.source_url = safeSourceUrl(cfg.source_url);
+  cfg.music = musicConfig(cfg.music, baseDir);
   cfg.album = {
     enabled: cfg.album.enabled !== false,
     round_mb: clamp(cfg.album.round_mb, 1, 500),

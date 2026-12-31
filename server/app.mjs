@@ -120,8 +120,8 @@ export class App {
    * @param {object} config  normalisierte Konfiguration (config.mjs)
    * @param {{clock?: () => number, mailer?: object|null}} opts
    */
-  constructor(db, config, { clock = () => Math.floor(Date.now() / 1000), mailer = null } = {}) {
-    Object.assign(this, { db, config, clock, mailer });
+  constructor(db, config, { clock = () => Math.floor(Date.now() / 1000), mailer = null, musicFile = null } = {}) {
+    Object.assign(this, { db, config, clock, mailer, musicFile });
     this.limiter = new RateLimiter(db, config.server_key_raw, config.rate_limits);
     this.sc = new ServerCrypto(config.server_key_raw, 'email');
     this.admin = new Admin(db, config.server_key_raw);
@@ -794,8 +794,15 @@ export class App {
       albumAvailable: this.config.album.enabled,
       // Unterstützungslink des Betreibers (2.12), nur wenn eingeschaltet
       donation: publicDonation(this.db),
+      // Hintergrundmusik des Betreibers (2.15): Angaben nur, wenn die Datei wirklich da ist
+      music: this.musicFile ? this.publicMusic() : null,
       version: VERSION,
     });
+  }
+
+  publicMusic() {
+    const m = this.config.music;
+    return { title: m.title, author: m.author, authorUrl: m.author_url, sourceUrl: m.source_url, license: m.license, licenseUrl: m.license_url, note: m.note };
   }
 
   organizerCheck(req) {

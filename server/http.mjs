@@ -30,7 +30,10 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json',
   '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4', '.ogg': 'audio/ogg',
 };
+const MUSIC_PATH = '/audio/background-music';
+const MAX_MUSIC = 10 * 1024 * 1024; // liegt im Speicher
 const NO_CACHE = new Set(['/index.html', '/sw.js']); // immer neu prüfen, damit Updates sofort ankommen
 
 /**
@@ -65,6 +68,19 @@ export function loadStatic(dir, prefix = '') {
     files.set(url, { body, gz, type, mtime: new Date(Math.floor(statSync(full).mtimeMs / 1000) * 1000) });
   }
   return files;
+}
+
+/** Musikdatei des Betreibers (config.music). Fehlt sie oder ist sie zu groß: Hinweis im Protokoll, die App läuft ohne Musik. */
+export function loadMusic(music) {
+  if (!music) return null;
+  try {
+    const st = statSync(music.path);
+    if (!st.isFile() || st.size === 0 || st.size > MAX_MUSIC) throw new Error(`keine Datei oder größer als ${MAX_MUSIC / 1048576} MB`);
+    return { body: readFileSync(music.path), gz: null, type: TYPES[extname(music.path).toLowerCase()], mtime: new Date(Math.floor(st.mtimeMs / 1000) * 1000) };
+  } catch (e) {
+    console.error(`ZeroWichtel: Hintergrundmusik nicht geladen (${e.code ?? e.message}): ${music.path}`);
+    return null;
+  }
 }
 
 function send(res, status, headers, body = null) {
@@ -142,7 +158,7 @@ export function createServer({ getApp, files, setTestNow = null }) {
     }
     if (/(^|\/)\.(?!well-known\/)/.test(path) || path.includes('\0')) return send(res, 403, { ...h, 'Content-Type': 'text/plain; charset=utf-8' }, Buffer.from('Verboten'));
     if (path.endsWith('/')) path += 'index.html';
-    const f = files.get(path);
+    const f = path === MUSIC_PATH ? getApp().musicFile : files.get(path);
     if (!f) return send(res, 404, { ...h, 'Content-Type': 'text/plain; charset=utf-8' }, Buffer.from('Nicht gefunden'));
 
     const fh = { ...h, 'Content-Type': f.type, 'Last-Modified': f.mtime.toUTCString(), ...(NO_CACHE.has(path) ? { 'Cache-Control': 'no-cache' } : {}) };

@@ -27,7 +27,16 @@ function adminSetupWith(nodeCmd, appRoot, env, password) {
   return { ...JSON.parse(out), password };
 }
 
-export async function startServer({ lazy = true } = {}) {
+/** 2 s Stille als WAV (8 kHz, 8 bit) – Ersatz für eine Musikdatei; der Browser erkennt das Format am Inhalt. */
+function silence() {
+  const n = 16000;
+  const b = Buffer.alloc(44 + n, 0x80);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40);
+  return b;
+}
+
+export async function startServer({ lazy = true, music = false } = {}) {
   // Gegen eine laufende Installation testen (z. B. Docker hinter Caddy):
   //   ZW_EXTERNAL_BASE=https://… ZW_CODES_CMD="docker exec zerowichtel zw codes" ZW_NODE_CMD="docker exec zerowichtel node" ZW_APP_ROOT=/app
   if (process.env.ZW_EXTERNAL_BASE) {
@@ -62,8 +71,10 @@ export async function startServer({ lazy = true } = {}) {
     base_url: base,
     mail: { transport: 'log', from_email: 'noreply@localhost', log_path: mailLog },
     admin: { enabled: true },
+    ...(music ? { music: { file: 'music.mp3', title: 'Teststück', author: 'Testperson', author_url: 'https://example.org/person', source_url: 'javascript:alert(1)', license: 'Testlizenz', license_url: 'https://example.org/lizenz' } } : {}),
     rate_limits: { read: [100000, 3600], write: [100000, 3600], claim: [1000, 3600], create_round: [1000, 3600], recover: [1000, 3600] },
   }));
+  if (music) writeFileSync(join(tmp, 'music.mp3'), silence());
   const env = { ...process.env, ZW_CONFIG: cfgPath };
   const proc = spawn(process.execPath, [MAIN, 'serve', '--port', String(port)], { env, stdio: ['ignore', 'ignore', 'pipe'] });
   let log = '';

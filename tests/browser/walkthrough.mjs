@@ -16,7 +16,7 @@ if (!CHROME) {
 const SHOTS = process.env.SHOTS || '';
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
-const srv = await startServer();
+const srv = await startServer({ music: true });
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--disable-gpu', '--lang=de-DE', '--font-render-hinting=none', ...(process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split('|') : [])] });
 const problems = [];
 let n = 0;
@@ -87,6 +87,7 @@ try {
 
   // Hintergrundmusik: aus beim Laden, Notensymbol schaltet ein und aus; Quelle unter #lizenzen
   const pressed = () => page.$eval('#music-toggle', (b) => b.getAttribute('aria-pressed'));
+  await page.waitForFunction(() => !document.getElementById('music-toggle').hidden, { polling: 100 });
   if (await pressed() !== 'false') problems.push('Musik beim Laden nicht aus');
   await page.click('#music-toggle');
   // aria-pressed wird erst „true“, wenn die Wiedergabe wirklich läuft (play() erfolgreich)
@@ -94,8 +95,10 @@ try {
   await page.click('#music-toggle');
   if (await pressed() !== 'false') problems.push('Musik lässt sich nicht ausschalten');
   await page.goto(`${srv.base}/#lizenzen`);
-  await waitText(page, 'Christmas Background Music');
-  if (!(await textOf(page)).includes('Pixabay-Inhaltslizenz') || !(await page.$('footer a[href="#lizenzen"]'))) problems.push('Lizenzseite/Fußzeile unvollständig');
+  await waitText(page, 'Teststück');
+  if (!(await textOf(page)).includes('Testlizenz') || !(await page.$('footer a[href="#lizenzen"]'))) problems.push('Lizenzseite/Fußzeile unvollständig');
+  if (!(await page.$eval('.footer-legal', (e) => e.textContent.includes('Musik: Testperson')))) problems.push('Musikangabe in der Fußzeile fehlt');
+  if (await page.$('main a[href^="javascript"]') || (await textOf(page)).includes('Quelle\n')) problems.push('unsichere Quellenangabe übernommen');
   await page.goto(`${srv.base}/`);
   await waitText(page, 'Wichteln ohne Konto');
 
