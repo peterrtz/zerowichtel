@@ -7,7 +7,7 @@
 //  - 320 px Breite (1.4.10) und vergrößerte Textabstände (1.4.12) ohne seitliches Scrollen
 //
 //   CHROME_PATH=/pfad/zu/chrome node tests/browser/a11y.mjs
-import { deutsch } from './lang.mjs';
+import { deutsch, settle } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -35,6 +35,7 @@ async function newPage({ scheme = 'light', width = 390 } = {}) {
 const waitText = (p, t) => p.waitForFunction((s) => document.getElementById('app').textContent.includes(s), { timeout: 10000, polling: 100 }, t);
 async function axe(page, name) {
   if (!(await page.evaluate(() => typeof window.axe === 'object'))) await page.addScriptTag({ content: AXE });
+  await settle(page);
   const v = await page.evaluate(async () => (await window.axe.run(document, {
     runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
   })).violations.map((x) => `${x.id} (${x.nodes.length}×: ${x.nodes[0].target.join(' ')})`));

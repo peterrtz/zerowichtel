@@ -2,7 +2,7 @@
 // PNG mit Transparenz, falsches HEIC), Verkleinerung und WebP, Metadaten entfernt, nur für Zusagende sichtbar,
 // fremde Daten statt Foto werden nicht angezeigt, Löschen, PDF-Erinnerungsalbum (pdfinfo, qpdf, pdfimages).
 //   CHROME_PATH=… SHOTS=… node tests/browser/walkthrough-31.mjs
-import { deutsch } from './lang.mjs';
+import { deutsch, settle } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { createRequire } from 'node:module';
 import { join, dirname } from 'node:path';
@@ -42,6 +42,7 @@ async function shotCard(page, text, name) {
 }
 async function axe(page, name) {
   if (!(await page.evaluate(() => typeof window.axe === 'object'))) await page.addScriptTag({ content: AXE });
+  await settle(page);
   const v = await page.evaluate(async () => (await window.axe.run(document, {
     runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
   })).violations.map((x) => `${x.id} (${x.nodes.length}×: ${x.nodes[0].target.join(' ')})`));

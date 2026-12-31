@@ -1,7 +1,7 @@
 // Browser-Durchlauf 2.14: Nachricht der Organisator:in an alle mit eigenen offenen Aufgaben, präsentere Wichtelpost
 // (offene Fragen oben, Zahl im Sprungmenü, „Jetzt antworten“, neue Antworten beim Wichtel), Zugang gilt als gesichert,
 // wenn er von außen geöffnet oder wiederhergestellt wurde.
-import { deutsch } from './lang.mjs';
+import { deutsch, settle } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -38,6 +38,7 @@ async function shotCard(page, text, name) {
 }
 async function axe(page, name) {
   if (!(await page.evaluate(() => typeof window.axe === 'object'))) await page.addScriptTag({ content: AXE });
+  await settle(page);
   const v = await page.evaluate(async () => (await window.axe.run(document, {
     runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
   })).violations.map((x) => `${x.id} (${x.nodes.length}×: ${x.nodes[0].target.join(' ')})`));

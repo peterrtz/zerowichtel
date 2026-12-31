@@ -1,7 +1,7 @@
 // Browser-Durchlauf 2.13.1: Sprungmenü rechts (Handy: Knopf mit Liste, Desktop: Leiste), Sprünge, Tastatur,
 // Zahlen für neue Fotos im Adventsalbum (eigene zählen nicht, nach dem Ansehen weg, gemerkt im Browser).
 //   CHROME_PATH=… SHOTS=… node tests/browser/walkthrough-32.mjs
-import { deutsch } from './lang.mjs';
+import { deutsch, settle } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { createRequire } from 'node:module';
 import { join, dirname } from 'node:path';
@@ -33,6 +33,7 @@ async function newPage(ctx = null) {
 }
 async function axe(page, name) {
   if (!(await page.evaluate(() => typeof window.axe === 'object'))) await page.addScriptTag({ content: AXE });
+  await settle(page);
   const v = await page.evaluate(async () => (await window.axe.run(document, {
     runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
   })).violations.map((x) => `${x.id} (${x.nodes.length}×: ${x.nodes[0].target.join(' ')})`));

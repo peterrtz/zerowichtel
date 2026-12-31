@@ -1,7 +1,7 @@
 // Browser-Durchlauf 2.15: Personenseite je Phase (Reihenfolge, Seitenlänge), eigene Zeitleiste, ein Hauptknopf bei den
 // Wünschen, Rückmeldung am Knopf statt schwebender Meldung, eingeklappte Karten, Schneefall in der Kopfzeile,
 // „Nachricht an alle“ erst mit Teilnehmenden. axe, 320 px und 200 % Zoom in jeder Phase.
-import { deutsch } from './lang.mjs';
+import { deutsch, settle } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -59,7 +59,7 @@ async function check(page, name) {
   if (!(await page.evaluate(() => typeof window.axe === 'object'))) await page.addScriptTag({ content: AXE });
   for (const scheme of ['light', 'dark']) {
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
-    await new Promise((r) => setTimeout(r, 500)); // Farbübergänge der Knöpfe abwarten
+    await settle(page);
     const v = await page.evaluate(async () => (await window.axe.run(document, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
     })).violations.map((x) => `${x.id} (${x.nodes.length}×: ${x.nodes[0].target.join(' ')})`));

@@ -3,7 +3,7 @@
 // fragenden Person, keine Klartexte in der Datenbank; nach der Auslosung „Geschenk besorgt und verpackt“ selbst
 // abhaken (Zeitleiste, „Was jetzt?“, nur für die Person sichtbar), Zusagen-Datum bei früher Auslosung.
 //   CHROME_PATH=… SHOTS=… node tests/browser/walkthrough-28.mjs
-import { deutsch } from './lang.mjs';
+import { deutsch, settle } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -40,6 +40,7 @@ async function shotCard(page, text, name) {
 }
 async function axe(page, name) {
   if (!(await page.evaluate(() => typeof window.axe === 'object'))) await page.addScriptTag({ content: AXE });
+  await settle(page);
   const v = await page.evaluate(async () => (await window.axe.run(document, {
     runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
   })).violations.map((x) => `${x.id} (${x.nodes.length}×: ${x.nodes[0].target.join(' ')})`));

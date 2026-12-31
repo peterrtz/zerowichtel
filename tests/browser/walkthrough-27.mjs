@@ -2,7 +2,7 @@
 // verdeckte Lose mit Ausschluss, Hut-Zettel, Regeln, Karten in drei Designs, Druck als PDF, Zähler genau einmal,
 // keine Namen in Anfragen oder in der Datenbank, „Alles löschen“.
 //   CHROME_PATH=… SHOTS=… node tests/browser/walkthrough-27.mjs
-import { deutsch } from './lang.mjs';
+import { deutsch, settle } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -46,6 +46,7 @@ async function step(name, fn) {
 }
 async function axe(page, name) {
   if (!(await page.evaluate(() => typeof window.axe === 'object'))) await page.addScriptTag({ content: AXE });
+  await settle(page);
   const v = await page.evaluate(async () => (await window.axe.run(document, {
     runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
   })).violations.map((x) => `${x.id} (${x.nodes.length}×: ${x.nodes[0].target.join(' ')})`));

@@ -1,7 +1,7 @@
 // Browser-Durchlauf 2.13.2: Eine Runde auf zwei Geräten. „Auf weiterem Gerät öffnen“ hält beide angemeldet;
 // wird der Wiederherstellungscode auf einem dritten Gerät eingelöst, erklärt das alte Gerät beim nächsten Klick, was los ist,
 // statt nur „Nicht gefunden oder Link ungültig“ zu melden.
-import { deutsch } from './lang.mjs';
+import { deutsch, settle } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -39,6 +39,7 @@ async function shotCard(page, text, name) {
 }
 async function axe(page, name) {
   if (!(await page.evaluate(() => typeof window.axe === 'object'))) await page.addScriptTag({ content: AXE });
+  await settle(page);
   const v = await page.evaluate(async () => (await window.axe.run(document, {
     runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
   })).violations.map((x) => `${x.id} (${x.nodes.length}×: ${x.nodes[0].target.join(' ')})`));

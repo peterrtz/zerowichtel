@@ -17,3 +17,12 @@ export async function deutsch(page) {
   }, Number(process.env.ZW_FAKE_OFFSET || 0));
   return page;
 }
+
+/**
+ * Vor einer Messung (axe) das Ende laufender Übergänge abwarten: Mitten im Überblenden – etwa nach dem Umschalten auf
+ * Dunkel – stimmen die Farben noch nicht. Endlos laufende Animationen (Ladeanzeige) bleiben außen vor.
+ */
+export const settle = (page) => page.evaluate(() => Promise.race([
+  Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))),
+  new Promise((r) => { setTimeout(r, 3000); }),
+]).then(() => {}));
