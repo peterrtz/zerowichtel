@@ -86,7 +86,8 @@ export async function startServer({ lazy = true } = {}) {
     sql: (q) => {
       const db = new DatabaseSync(dbPath);
       try {
-        const st = db.prepare(q);
+        // Mit verschobener Testuhr (fixed-date.mjs) meint „jetzt“ auch in SQL die Testzeit
+        const st = db.prepare(process.env.ZW_FAKE_OFFSET ? q.replaceAll("strftime('%s','now')", String(Math.floor(Date.now() / 1000))) : q);
         return JSON.stringify(st.columns().length ? st.all() : (st.run(), []));
       } finally { db.close(); }
     },
