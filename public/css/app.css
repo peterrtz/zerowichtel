@@ -1051,3 +1051,36 @@ div.menu-row { cursor: default; }
   .topbar { position: static; }
   .menu-toggle, .main-menu { display: none !important; }
 }
+
+/* ---------- 2.16: Verwaltung ---------- */
+
+.now-count { margin: 0 0 2px; font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); }
+.admin-now > h2 { margin-bottom: 6px; }
+.now-line { margin: 0 0 12px; }
+.now-actions { margin-top: 0; }
+.now-actions .btn-ghost { padding-inline: 0; }
+.now-self { flex: 1 1 100%; flex-wrap: wrap; margin-top: 0; }
+.now-self select { flex: 1 1 140px; min-width: 0; }
+.all-steps { margin-top: 14px; border-top: 1px solid var(--line); }
+.all-steps > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: -18px; cursor: pointer; color: var(--ink-2); font-weight: 600; }
+.all-steps > summary::after { content: "+"; font-weight: 400; font-size: 1.25rem; }
+.all-steps[open] > summary::after { content: "–"; }
+.all-steps[open] > summary { margin-bottom: 4px; }
+.tools { display: flex; flex-direction: column; gap: 8px; }
+details.card-fold.card-attention { box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 22%, transparent); }
+details.card-fold.card-danger > summary > h2 { color: inherit; }
+
+.card > div > .notice + .notice { margin-top: 8px; }
+.hint + .people-admin { margin-top: 6px; }
+
+/* Eine Person, eine Zeile: Name und Status links, höchstens ein Knopf und ⋯ rechts */
+.people-admin .person { gap: 6px 10px; padding: 6px 0; }
+.people-admin .person-main { flex: 1 1 110px; }
+.people-admin .person-actions { flex-wrap: wrap; justify-content: flex-end; }
+.person-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+#rueckfragen-admin .q-list:not(:empty) { margin-bottom: 16px; }
+
+/* Startseite: Platz der Knöpfe steht fest, bevor bekannt ist, ob ein Code nötig ist */
+.hero-actions.is-pending { visibility: hidden; }
+.hero-more .lead { margin-top: 0; }
+@media (max-width: 560px) { .hero-actions .btn { flex: 1 1 100%; } }

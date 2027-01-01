@@ -16,6 +16,7 @@ export async function copyText(text, at = undefined) {
     return true;
   } catch {
     // Fallback ohne Clipboard-API
+    const focus = document.activeElement;
     const ta = h('textarea', { class: 'visually-hidden', readonly: true });
     ta.value = text;
     document.body.appendChild(ta);
@@ -23,6 +24,7 @@ export async function copyText(text, at = undefined) {
     let ok = false;
     try { ok = document.execCommand('copy'); } catch { ok = false; }
     ta.remove();
+    focus?.focus?.({ preventScroll: true }); // sonst landet der Fokus am Seitenanfang
     toast(ok ? t('In die Zwischenablage kopiert.') : t('Kopieren nicht möglich – bitte manuell markieren.'), ok ? 'ok' : 'error', at);
     return ok;
   }

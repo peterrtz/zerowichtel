@@ -3,7 +3,7 @@
 // fragenden Person, keine Klartexte in der Datenbank; nach der Auslosung „Geschenk besorgt und verpackt“ selbst
 // abhaken (Zeitleiste, „Was jetzt?“, nur für die Person sichtbar), Zusagen-Datum bei früher Auslosung.
 //   CHROME_PATH=… SHOTS=… node tests/browser/walkthrough-28.mjs
-import { deutsch, settle } from './lang.mjs';
+import { deutsch, settle, openCards } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -118,6 +118,7 @@ try {
   });
 
   await step('2.10: Organisator:in hinterlegt eine Adresse für Hinweise; nach Neuladen wieder angezeigt', async () => {
+    await openCards(admin, 'Rückfragen');
     await admin.type('#q-org-email', 'orga@example.org');
     await admin.evaluate(() => [...document.querySelector('.q-mail').querySelectorAll('button')].find((b) => b.textContent === 'Speichern').click());
     await waitText(admin, 'Adresse gespeichert.');

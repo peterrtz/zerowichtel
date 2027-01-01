@@ -96,13 +96,13 @@ export function personQuestionsCard({ pctx, round }) {
 
 // ---------------------------------------------------------------- Organisator:in
 
-export function adminQuestionsCard({ ctx, data, reload }) {
+export function adminQuestionsCard({ ctx, data, reload, onOpen = () => {} }) {
   const { round, participants } = data;
   const names = Object.fromEntries(participants.map((p) => [p.id, p.name]));
   const mode = round.questions?.mode ?? 0;
   const body = h('div');
   const list = h('div', { class: 'q-list' });
-  const summary = h('summary', null, t('Rückfragen'));
+  const head = h('h2', null, t('Rückfragen'));
 
   const radios = [[0, t('Aus')], [1, t('Mit Namen')], [2, t('Mit Namen oder anonym')]].map(([v, label]) => {
     const r = h('input', { type: 'radio', name: 'qmode', value: String(v), checked: mode === v });
@@ -117,6 +117,7 @@ export function adminQuestionsCard({ ctx, data, reload }) {
     } catch (e) { toast(e.message, 'error'); }
   }, { cls: 'btn' });
 
+  let lastOpen = null;
   const renderList = async () => {
     clear(list);
     let qs;
@@ -127,7 +128,9 @@ export function adminQuestionsCard({ ctx, data, reload }) {
       return;
     }
     const open = qs.filter((q) => !q.answer && !q.broken).length;
-    summary.textContent = open ? t('Rückfragen ({n} offen)', { n: open }) : t('Rückfragen');
+    if (lastOpen !== null && lastOpen !== open) onOpen(open);
+    lastOpen = open;
+    head.textContent = open ? t('Rückfragen ({n} offen)', { n: open }) : t('Rückfragen');
     if (!qs.length) {
       if (mode) add(list, h('p', { class: 'hint' }, t('Noch keine Rückfragen.')));
       return;
@@ -135,7 +138,7 @@ export function adminQuestionsCard({ ctx, data, reload }) {
     add(list, h('ul', { class: 'q-items' }, qs.map((q) => {
       const ta = h('textarea', { rows: 3, maxlength: Q.QUESTION_MAX * 2, 'aria-label': t('Antwort') });
       ta.value = q.answer ?? '';
-      return h('li', { class: 'q-item' },
+      return h('li', { class: ['q-item', !q.answer && !q.broken && 'q-open'] },
         h('p', { class: 'q-meta' }, q.anon ? chip(t('anonym'), 'muted') : chip(names[q.pid] ?? t('(entfernte Person)'), 'muted'), ` ${dayDate(q.day)}`,
           q.answer ? chip(t('beantwortet'), 'ok') : chip(t('offen'), 'warn')),
         q.broken ? notice(t('Diese Frage lässt sich nicht entschlüsseln.'), 'warn') : h('p', { class: 'q-text' }, q.text),
@@ -181,11 +184,11 @@ export function adminQuestionsCard({ ctx, data, reload }) {
 
   add(body,
     h('p', null, t('Teilnehmende können dir Fragen stellen, etwa wenn sie Hilfe brauchen oder etwas nicht verstehen. Fragen und Antworten sind verschlüsselt; der Server kann sie nicht lesen.')),
+    list, // Fragen vor den Einstellungen: Dafür öffnet man die Karte
     h('div', { class: 'mode-pick', role: 'radiogroup', 'aria-label': t('Rückfragen') }, radios),
     h('p', { class: 'hint' }, t('Anonym: Du siehst nicht, von wem eine Frage kommt. Das kann missbraucht werden, etwa für unfreundliche Nachrichten – schalte es nur ein, wenn es zur Runde passt. Du kannst einzelne Fragen löschen und Rückfragen jederzeit abschalten.')),
     h('div', { class: 'form-actions' }, saveMode),
-    mailPart,
-    list);
+    mailPart);
   renderList();
-  return h('details', { class: 'card rules-card', id: 'rueckfragen-admin', open: mode > 0 }, summary, body);
+  return h('section', { class: 'card rules-card', id: 'rueckfragen-admin' }, head, body);
 }

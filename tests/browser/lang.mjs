@@ -41,3 +41,14 @@ export const settle = (page) => page.evaluate(() => Promise.race([
 export async function openMenu(page) {
   if (await page.$eval('#menu-toggle', (b) => b.getAttribute('aria-expanded')) !== 'true') await page.click('#menu-toggle');
 }
+
+/**
+ * Eingeklappte Karten aufklappen (Verwaltung seit 2.16: „Werkzeuge“). Ohne Titel alle samt „Alle Schritte“ – für axe und
+ * Breitenprüfungen, die Zugeklapptes sonst übergehen würden.
+ */
+export const openCards = (page, ...titles) => page.evaluate((list) => {
+  for (const d of document.querySelectorAll('main details.card-fold, main details.all-steps')) {
+    const title = d.querySelector('summary').textContent.trim();
+    if (!list.length || list.some((x) => title.startsWith(x))) d.open = true;
+  }
+}, titles);

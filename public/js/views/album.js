@@ -395,6 +395,6 @@ export function adminAlbumCard({ ctx, data, reload }) {
     }, { cls: 'btn' })),
     round.album?.enabled || round.album?.pdf ? list : null);
   if (round.album?.enabled || round.album?.pdf) render();
-  return h('details', { class: 'card rules-card', id: 'adventsalbum-admin', open: Boolean(round.album?.enabled) },
-    h('summary', null, t('Adventsalbum'), round.album?.enabled ? ' ' : '', round.album?.enabled ? chip(t('an'), 'ok') : null), body);
+  return h('section', { class: 'card rules-card', id: 'adventsalbum-admin' },
+    h('h2', null, t('Adventsalbum'), round.album?.enabled ? ' ' : '', round.album?.enabled ? chip(t('an'), 'ok') : null), body);
 }

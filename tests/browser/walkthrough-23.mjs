@@ -61,11 +61,11 @@ try {
     await admin.type('input[placeholder^="z. B. Familien"]', 'Teamwichteln');
     await admin.$eval('form.form', (f) => f.requestSubmit());
     await waitText(admin, 'Zuerst: Admin-Link sichern');
-    await waitText(admin, 'Checkliste: 0 von 8 erledigt');
+    await waitText(admin, '0 von 8 erledigt');
     await clickText(admin, 'Erledigt, ich habe den Link gesichert');
-    await waitText(admin, 'Checkliste: 1 von 8 erledigt');
+    await waitText(admin, '1 von 8 erledigt');
     await clickText(admin, 'Ich wichtle nicht selbst mit');
-    await waitText(admin, 'Checkliste: 2 von 8 erledigt');
+    await waitText(admin, '2 von 8 erledigt');
     const here = await admin.$eval('.timeline .tl-current .tl-label', (e) => e.textContent);
     if (here !== 'Zusagen') problems.push(`Zeitleiste: aktueller Schritt „${here}“`);
   });
@@ -285,7 +285,7 @@ try {
   await step('Probelauf ohne Server', async () => {
     const p = await newPage();
     await p.goto(`${srv.base}/`);
-    await clickText(p, 'Ziehung ausprobieren – ohne Anmeldung →');
+    await clickText(p, 'Ziehung ausprobieren');
     await waitText(p, 'Probier die Ziehung aus');
     const api = [];
     p.on('request', (r) => { if (r.url().includes('/api/')) api.push(r.url()); });

@@ -1,7 +1,7 @@
 // Browser-Durchlauf 2.13.1, seit 2.16 mit dem Menü in der Kopfzeile: Sprünge, Tastatur, am Handy und breit,
 // Zahlen für neue Fotos im Adventsalbum (eigene zählen nicht, nach dem Ansehen weg, gemerkt im Browser).
 //   CHROME_PATH=… SHOTS=… node tests/browser/walkthrough-32.mjs
-import { deutsch, settle, openMenu } from './lang.mjs';
+import { deutsch, settle, openCards, openMenu } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { createRequire } from 'node:module';
 import { join, dirname } from 'node:path';
@@ -206,6 +206,11 @@ try {
     await admin.waitForFunction(() => document.querySelector('#section-nav .nav-item[data-key="album"] .nav-badge')?.textContent === '2', { timeout: 10000 })
       .catch(() => problems.push('Verwaltung: keine Zahl am Album'));
     await axe(admin, 'Menü Verwaltung');
+    // Seit 2.16 ist das Album eingeklappt: Die Zahl bleibt, bis man es öffnet und sieht
+    await openCards(admin, 'Adventsalbum');
+    await admin.evaluate(() => document.querySelector('#adventsalbum-admin .album-thumb').scrollIntoView({ block: 'center' }));
+    await admin.waitForFunction(() => document.querySelector('#section-nav .nav-item[data-key="album"] .nav-badge')?.textContent === '', { timeout: 8000 })
+      .catch(() => problems.push('Verwaltung: Zahl am Album bleibt nach dem Ansehen stehen'));
     // Startseite: kein Menü
     await admin.goto(`${srv.base}/#`);
     await waitText(admin, 'Wichteln ohne Konto.');

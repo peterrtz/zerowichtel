@@ -1,7 +1,7 @@
 // Browser-Durchlauf 2.14: Nachricht der Organisator:in an alle mit eigenen offenen Aufgaben, präsentere Wichtelpost
 // (offene Fragen oben, Zahl im Sprungmenü, „Jetzt antworten“, neue Antworten beim Wichtel), Zugang gilt als gesichert,
 // wenn er von außen geöffnet oder wiederhergestellt wurde.
-import { deutsch, settle } from './lang.mjs';
+import { deutsch, settle, openCards } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -129,6 +129,7 @@ try {
     if (await admin.$('.announce-item script')) problems.push('Skript in der Nachricht wurde als HTML eingefügt');
     if (!(await admin.$eval('.announce-item', (x) => x.textContent.includes('mit offenen Aufgaben')))) problems.push('Kennzeichnung „mit offenen Aufgaben“ fehlt');
     await shotCard(admin, 'Nachricht an alle', 'admin');
+    await openCards(admin, 'Nachricht an alle');
     await axe(admin, 'Verwaltung: Nachricht an alle');
   });
 

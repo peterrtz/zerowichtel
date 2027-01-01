@@ -1,7 +1,7 @@
 // Browser-Durchlauf Meilenstein 2: drei Personen in getrennten Browser-Kontexten,
 // Untergruppe, Ziehung, Wünsche, anonyme Rückfrage.
 //   CHROME_PATH=… SHOTS=… node tests/browser/walkthrough-m2.mjs
-import { deutsch } from './lang.mjs';
+import { deutsch, openCards } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -92,7 +92,7 @@ try {
   // Admin: Untergruppe Jule+Malte, dann auslosen
   await admin.reload();
   await waitText(admin, 'Auslosen');
-  await admin.evaluate(() => { document.querySelector('details.rules-card').open = true; });
+  await openCards(admin, 'Untergruppen und Ausschlüsse');
   await clickText(admin, '+ Untergruppe');
   await admin.waitForSelector('.assign-list select');
   const sels = await admin.$$('.assign-list select');

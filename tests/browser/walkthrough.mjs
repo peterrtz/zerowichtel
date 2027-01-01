@@ -118,7 +118,8 @@ try {
     await page.waitForFunction((n2) => [...document.querySelectorAll('.person-name')].some((e) => e.textContent === n2), { polling: 100 }, name);
   }
   await shot(page, 'verwaltung');
-  if (!(await textOf(page)).includes('Wichtelst du selbst mit?')) problems.push('Hinweis „selbst eintragen“ fehlt');
+  // Solange der Admin-Link nicht gesichert ist, steht nur das in der Karte; die Frage folgt danach (auf „other“ geprüft)
+  if (!(await page.$$eval('.checklist li:not(.check-done)', (li) => li.some((x) => x.textContent.includes('Dich selbst eintragen'))))) problems.push('Checkliste: „Dich selbst eintragen“ fehlt oder gilt als erledigt');
   const icsAdmin = await captureIcs(page);
   if (icsAdmin.name !== 'zerowichtel-weihnachten-bei-mullers.ics' || !icsAdmin.text.includes('SUMMARY:Wichteln: Weihnachten bei Müllers')
     || (icsAdmin.text.match(/BEGIN:VEVENT/g) || []).length !== 3 || /#[pia]\//.test(icsAdmin.text)) problems.push(`ICS Verwaltung: ${icsAdmin.name}`);

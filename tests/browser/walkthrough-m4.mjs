@@ -75,7 +75,7 @@ try {
   await admin.$eval('form.add-person', (f) => f.requestSubmit());
   await admin.waitForFunction(() => [...document.querySelectorAll('.person-name')].some((e) => e.textContent === 'Paula'), { polling: 100 });
   await waitText(admin, '✉ E-Mail');
-  await clickText(admin, 'Per E-Mail');
+  await clickText(admin, 'Per E-Mail einladen');
   mails = await waitMails(2);
   const inviteMail = mails[1];
   if (inviteMail.to !== 'paula@example.org') problems.push('Einladung an falsche Adresse');

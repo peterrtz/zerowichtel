@@ -1,6 +1,7 @@
 // Startet einen lokalen ZeroWichtel-Server (Node) mit frischer Datenbank für E2E-, UI- und Browser-Tests.
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,7 +59,12 @@ export async function startServer({ lazy = true, music = false } = {}) {
       stop: () => {},
     };
   }
-  const port = 18000 + Math.floor(Math.random() * 1500);
+  // Freien Port vom System geben lassen: Zufällige Nummern stießen bei parallelen Durchläufen zusammen
+  const port = await new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once('error', reject);
+    probe.listen(0, '127.0.0.1', () => { const { port: p } = probe.address(); probe.close(() => resolve(p)); });
+  });
   const base = `http://127.0.0.1:${port}`;
   const tmp = mkdtempSync(join(tmpdir(), 'zw-test-'));
   const cfgPath = join(tmp, 'config.json');

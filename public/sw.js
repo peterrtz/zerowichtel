@@ -46,6 +46,7 @@ const SHELL = [
   'js/vendor/jsqr.mjs',
   'js/vendor/qrcode.mjs',
   'js/views/admin-draw.js',
+  'js/views/admin-steps.js',
   'js/views/analog.js',
   'js/views/questions.js',
   'js/views/mixtape.js',

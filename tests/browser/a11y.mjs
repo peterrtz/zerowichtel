@@ -7,7 +7,7 @@
 //  - 320 px Breite (1.4.10) und vergrößerte Textabstände (1.4.12) ohne seitliches Scrollen
 //
 //   CHROME_PATH=/pfad/zu/chrome node tests/browser/a11y.mjs
-import { deutsch, settle, openMenu } from './lang.mjs';
+import { deutsch, settle, openCards, openMenu } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -84,6 +84,8 @@ try {
     await page.goto(`${srv.base}/#neu`); await page.waitForSelector('form.form'); await axe(page, `Anlegen (${variant})`);
     const inv = await setup(page);
     await axe(page, `Verwaltung (${variant})`);
+    await openCards(page);
+    await axe(page, `Verwaltung, alles aufgeklappt (${variant})`);
     // Meldungen sichtbar machen und prüfen (Kontrast der Toasts)
     await page.evaluate(async () => {
       const dom = await import('/js/lib/dom.js');
@@ -241,6 +243,8 @@ try {
   const z = await newPage({ width: 320 });
   const invZ = await setup(z);
   await noHorizontalScroll(z, 'Verwaltung 320 px');
+  await openCards(z);
+  await noHorizontalScroll(z, 'Verwaltung 320 px, alles aufgeklappt');
   await z.evaluate(() => { const st = document.createElement('style'); st.textContent = '* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }'; document.head.appendChild(st); });
   await noHorizontalScroll(z, 'Verwaltung 320 px mit Textabständen');
   for (const hash of ['', '#neu', invZ.replace(/^\//, ''), '#datenschutz', '#barrierefreiheit', '#lizenzen', `#backend/${admin.slug}`, '#wuerfel']) {

@@ -3,7 +3,7 @@
 // externe Helfer:in zählt nicht), Auslosung: Erna und Peter ziehen sich nie, Peter sieht Ernas Zuordnung und trägt
 // ihre Wünsche ein, Ernas Wichtel sieht nichts von der Hilfe, Ausschlussliste enthält das Paar (für ältere Versionen).
 //   CHROME_PATH=… SHOTS=… node tests/browser/walkthrough-26.mjs
-import { deutsch, settle } from './lang.mjs';
+import { deutsch, settle, openCards } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -157,7 +157,7 @@ try {
       const li = [...document.querySelectorAll('.person')].find((x) => x.querySelector('.person-name').textContent === 'Erna');
       return [...li.querySelectorAll('button')].map((b) => b.textContent).join('|');
     });
-    if (!text.includes('Link an Helfer:in')) problems.push(`Knöpfe bei Erna: ${text}`);
+    if (!text.startsWith('Link an Helfer:in|')) problems.push(`Knöpfe bei Erna: ${text}`);
     await shot(admin, 'teilnehmende');
     await axe(admin, 'Admin: Teilnehmerliste mit Helfer:in');
   });
@@ -185,6 +185,7 @@ try {
   await step('Grenze bei 6 Personen: zweite mitwichtelnde Helfer:in gesperrt, externe Helfer:in erlaubt', async () => {
     await admin.reload();
     await waitText(admin, 'Ohne Smartphone mitwichteln (optional)');
+    await openCards(admin, 'Ohne Smartphone');
     await waitText(admin, 'Mit mitwichtelnder Helfer:in: 1 von höchstens 1 bei derzeit 6 Zusagen.');
     await addAnalog(admin, 'Bea', 'Cem');
     await waitText(admin, 'Bei 6 Personen dürfen höchstens 1 ohne Smartphone mitwichteln');

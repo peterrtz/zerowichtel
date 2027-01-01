@@ -1,7 +1,7 @@
 // Browser-Durchlauf 2.15: Personenseite je Phase (Reihenfolge, Seitenlänge), eigene Zeitleiste, ein Hauptknopf bei den
 // Wünschen, Rückmeldung am Knopf statt schwebender Meldung, eingeklappte Karten, Schneefall im Menü,
 // „Nachricht an alle“ erst mit Teilnehmenden. axe, 320 px und 200 % Zoom in jeder Phase.
-import { deutsch, settle } from './lang.mjs';
+import { deutsch, settle, openCards } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -140,6 +140,8 @@ try {
     }
     await noteAt(admin, 'Hinzugefügt – jetzt einladen.', 'Teilnehmende');
     await check(admin, 'Verwaltung');
+    await openCards(admin);
+    await check(admin, 'Verwaltung, aufgeklappt');
     expect((await cards(admin)).some((c) => c.includes('Nachricht an alle')), '„Nachricht an alle“ fehlt mit Teilnehmenden');
     invites = await admin.evaluate(() => Object.fromEntries([...document.querySelectorAll('.person')].map((li) => [
       li.querySelector('.person-name').textContent,

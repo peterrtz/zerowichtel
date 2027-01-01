@@ -200,8 +200,7 @@ export async function renderCreate(root, prefillCode = '') {
       }
       const fragment = adminFragment(ctx);
       saveLink({ kind: 'a', roundId: ctx.roundId, fragment, title: title.value.trim(), eventDate: e, confirmed: false });
-      sessionStorage.setItem('zw.justCreated', ctx.roundId);
-      toast('Runde angelegt.', 'ok');
+      toast(t('Runde angelegt.'), 'ok');
       location.hash = fragment;
     } catch (err) {
       errSlot.appendChild(errorBox(err));

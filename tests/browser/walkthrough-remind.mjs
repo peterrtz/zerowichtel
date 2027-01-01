@@ -124,7 +124,7 @@ try {
   // Ben per E-Mail erinnern
   await admin.evaluate(() => {
     const li = [...document.querySelectorAll('.seen-list .person')].find((x) => x.querySelector('.person-name').textContent === 'Ben');
-    [...li.querySelectorAll('button')].find((b) => b.textContent === 'Per E-Mail').click();
+    [...li.querySelectorAll('button')].find((b) => b.textContent === 'Per E-Mail erinnern').click();
   });
   const rem = await waitMail(people.Ben, (x) => x.subject.includes('Erinnerung: Es wurde ausgelost'));
   if (!rem.text.includes(`#zu/${pids.Ben}`) || /#[pia]\//.test(rem.text)) problems.push('Erinnerung: falscher Link');
@@ -133,7 +133,7 @@ try {
   // Am selben Tag kein zweiter E-Mail-Knopf (Server würde ohnehin mit 429 ablehnen)
   await admin.waitForFunction(() => {
     const li = [...document.querySelectorAll('.seen-list .person')].find((x) => x.querySelector('.person-name').textContent === 'Ben');
-    return li && ![...li.querySelectorAll('button')].some((b) => b.textContent === 'Per E-Mail');
+    return li && ![...li.querySelectorAll('button')].some((b) => b.textContent === 'Per E-Mail erinnern');
   }, { polling: 100 });
   const benMails = mailsTo(people.Ben).filter((x) => x.subject.includes('Erinnerung')).length;
   if (benMails !== 1) problems.push(`Ben hat ${benMails} Erinnerungen`);

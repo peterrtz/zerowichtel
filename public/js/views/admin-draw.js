@@ -2,16 +2,28 @@
 
 import { h, add, clear, toast, actionButton } from '../lib/dom.js';
 import { shareText } from '../lib/share.js';
-import { linkBase } from '../lib/api.js';
 import * as M from '../lib/model.js';
 import { precheck, teamPrecheck } from '../lib/draw.js';
 import { analogPrecheck, analogChoices, analogLimit, manualExclusions, mergeExclusions, ANALOG_HELPER_NAME_MAX } from '../lib/analog.js';
 import { formatDate, nowSec } from '../lib/dates.js';
+import { seenReminder } from './admin-steps.js';
 import { card, chip, notice } from './common.js';
 import { t, tn } from '../lib/i18n.js';
 
 const newGroupId = () => Math.random().toString(36).slice(2, 10);
 const EXTERNAL = '__extern';
+
+/** ⋯-Menü einer Person. Schließt sich nach einer Auswahl; die Rückmeldung steht dann in der Zeile der Person. */
+export function personMenu(name, body) {
+  const menu = h('details', { class: 'menu' },
+    h('summary', { class: 'btn btn-small btn-ghost', 'aria-label': t('Weitere Aktionen für {name}', { name }) }, '⋯'), body);
+  body.addEventListener('click', (ev) => {
+    if (!ev.target.closest('button')) return;
+    menu.open = false;
+    menu.querySelector('summary').focus({ preventScroll: true });
+  });
+  return menu;
+}
 
 /** Text für die Helfer:in: Link der analogen Person, mit kurzer Anleitung. */
 export function helperInviteText(meta, analogName, helperName, link) {
@@ -23,15 +35,29 @@ export function helperNameOf(entry, names) {
   return entry.helper ? (names[entry.helper] ?? t('(entfernte Person)')) : (entry.helperName || t('Helfer:in'));
 }
 
+/**
+ * Karte einer Regel. used(x) zeigt neben der Überschrift, dass sie in Gebrauch ist (Zahl oder „an“) – eingeklappt sähe
+ * man es sonst nicht.
+ */
+function ruleCard(title, body) {
+  const mark = h('span');
+  return {
+    el: h('section', { class: 'card rules-card' }, h('h2', null, title, mark), body),
+    used(x) { clear(mark); if (x) add(mark, ' ', chip(String(x), 'ok')); },
+  };
+}
+
 /** Ohne Smartphone mitwichteln: analoge Person + Helfer:in festlegen. Nur vor der Ziehung, nicht im Team-Modus. */
 function analogCard({ ctx, data, state, save, onChange }) {
   const { participants, meta } = data;
   const names = Object.fromEntries(participants.map((p) => [p.id, p.name]));
   const byId = Object.fromEntries(participants.map((p) => [p.id, p]));
   const body = h('div');
+  const shell = ruleCard(t('Ohne Smartphone mitwichteln (optional)'), body);
 
   const render = () => {
     clear(body);
+    shell.used(state.analog.length);
     const change = () => { state.dirty = true; onChange(); render(); };
     const choices = analogChoices(state.analog);
     const ids = participants.filter((p) => p.rsvp === 'dabei' && p.claimed).map((p) => p.id);
@@ -103,10 +129,7 @@ function analogCard({ ctx, data, state, save, onChange }) {
           { cls: state.dirty ? 'btn btn-primary' : 'btn' })));
   };
   render();
-  return {
-    el: h('details', { class: 'card rules-card', open: state.analog.length > 0 }, h('summary', null, t('Ohne Smartphone mitwichteln (optional)')), body),
-    render,
-  };
+  return { el: shell.el, render };
 }
 
 /** Wer hat seine Seite seit der Ziehung geöffnet? Nur ja/nein – verrät keine Zuordnung. */
@@ -119,28 +142,26 @@ function seenSection({ ctx, data, reload }) {
   const personText = (p) => team
     ? t('Hallo {name}! Bei „{title}“ wurde ausgelost. Öffne bitte deine ZeroWichtel-Seite: Dort siehst du, welches Team ihr beschenkt, und schreibt euren Team-Wunschzettel.\n\n{link}', { name: p.name, title, link: M.jumpLink(p.id) })
     : t('Hallo {name}! Bei „{title}“ wurde ausgelost. Öffne bitte einmal deine ZeroWichtel-Seite – erst dann bekommt dein Wichtel deine Wunschliste.\n\nAuf dem Gerät, mit dem du die Einladung angenommen hast:\n{link}\n\nSonst deinen persönlichen Link oder den Wiederherstellungscode verwenden.', { name: p.name, title, link: M.jumpLink(p.id) });
-  const groupText = team
-    ? t('Bei „{title}“ wurde ausgelost! Auf eurer ZeroWichtel-Seite seht ihr, welches Team ihr beschenkt, und schreibt euren Team-Wunschzettel. Zu finden unter {base} → „Meine Runden“.', { title, base: linkBase() })
-    : t('Bei „{title}“ wurde ausgelost! Wer seine ZeroWichtel-Seite noch nicht geöffnet hat: bitte einmal öffnen – erst dann sieht euer Wichtel eure Wunschliste. Auf dem Gerät mit der angenommenen Einladung findet ihr die Runde unter {base} → „Meine Runden“.', { title, base: linkBase() });
+  const groupText = seenReminder(title, team);
 
-  const list = h('ul', { class: 'people seen-list' });
+  const list = h('ul', { class: 'people people-admin seen-list' });
   for (const p of drawn) {
     const actions = h('div', { class: 'person-actions' });
     if (!p.drawSeen) {
       add(actions,
         h('button', { type: 'button', class: 'btn btn-small', on: { click: (ev) => shareText(t('Erinnerung'), personText(p), ev.currentTarget) } }, t('Erinnern')),
         round.emailEnabled && p.hasEmail && p.notify && !(p.drawRemindedAt && nowSec() - p.drawRemindedAt < 20 * 3600)
-          ? actionButton(t('Per E-Mail'), async () => {
+          ? personMenu(p.name, h('div', { class: 'menu-body' }, actionButton(t('Per E-Mail erinnern'), async () => {
             await M.remindDraw(ctx, p.id);
             toast(t('Erinnerung an {to} verschickt.', { to: p.email ?? p.name }), 'ok');
             reload();
-          }, { cls: 'btn btn-small' })
+          }, { cls: 'btn btn-small btn-ghost' })))
           : null);
     }
     add(list, h('li', { class: 'person' },
       h('div', { class: 'person-main' },
-        h('span', { class: 'person-name' }, p.name),
-        h('span', { class: 'person-chips' },
+        h('span', { class: 'person-line' },
+          h('span', { class: 'person-name' }, p.name),
           p.drawSeen ? chip(t('hat nachgesehen'), 'ok') : chip(t('noch nicht nachgesehen'), 'warn'),
           p.drawRemindedAt && !p.drawSeen ? chip(t('per E-Mail erinnert {date}', { date: formatDate(p.drawRemindedAt) }), 'muted') : null)),
       actions));
@@ -246,16 +267,19 @@ function teamCard({ ctx, data, reload }) {
         }, { cls: 'btn btn-small btn-danger' })));
   };
   render();
-  return on
-    ? card(t('Team-Wichteln'), body)
-    : h('details', { class: 'card rules-card' }, h('summary', null, t('Team-Wichteln (optional)')), body);
+  const shell = ruleCard(on ? t('Team-Wichteln') : t('Team-Wichteln (optional)'), body);
+  shell.used(on && t('an'));
+  return shell.el;
 }
 
-export async function adminDrawSection({ ctx, data, reload }) {
+/**
+ * Karten rund um die Ziehung: main = „Auslosen“ bzw. „Ausgelost“; teams, analog und rules sind Werkzeuge (nur vor der
+ * Ziehung). ready = Auslosen ist der nächste Schritt, der Knopf darf also hervorstechen.
+ */
+export async function adminDrawSection({ ctx, data, reload, ready = true }) {
   const { round, participants } = data;
-  if (round.mode !== 'wichteln') return null;
+  if (round.mode !== 'wichteln') return {};
   const names = Object.fromEntries(participants.map((p) => [p.id, p.name]));
-  const wrap = h('div', { class: 'page' });
 
   if (round.status === 'offen') {
     // Arbeitskopie der Regeln; gespeichert wird verschlüsselt mit K_admin
@@ -269,6 +293,7 @@ export async function adminDrawSection({ ctx, data, reload }) {
       dirty: false,
     };
     const rulesBody = h('div');
+    const rulesShell = ruleCard(t('Untergruppen und Ausschlüsse'), rulesBody);
     const drawBody = h('div');
 
     const save = async () => {
@@ -281,6 +306,7 @@ export async function adminDrawSection({ ctx, data, reload }) {
     let analogRerender = () => {};
     const renderRules = () => {
       clear(rulesBody);
+      rulesShell.used(state.groups.length + state.exclusions.length);
       const groupOf = (pid) => state.groups.find((g) => g.members.includes(pid));
       const change = () => { state.dirty = true; renderRules(); renderDraw(); analogRerender(); };
 
@@ -378,6 +404,7 @@ export async function adminDrawSection({ ctx, data, reload }) {
             : t('Ziehung möglich. Es wird ein einziger großer Kreis gebildet, sofern die Regeln es zulassen.'), 'ok')
           : notice(pre.reason, 'error'),
         ...(pre.warnings ?? []).map((w) => notice(w, 'warn')),
+        h('p', { class: 'hint' }, rulesInUse(data.teams, state)),
         h('p', { class: 'hint' }, t('Die Ziehung passiert hier in deinem Browser. Das Ergebnis wird sofort für jede Person einzeln verschlüsselt – du selbst siehst nicht, wer wen beschenkt.')),
         actionButton(t('Jetzt auslosen'), async () => {
           const msg = deadlinePassed
@@ -393,30 +420,28 @@ export async function adminDrawSection({ ctx, data, reload }) {
           const res = await M.performDraw(ctx, data.admin, names);
           toast(res.form === 'kreis' ? t('Ausgelost – alle bilden einen großen Kreis.') : t('Ausgelost. Ein Kreis war wegen der Regeln nicht möglich, es gibt freie Paare.'), 'ok');
           reload();
-        }, { cls: pre.ok ? 'btn btn-primary btn-large' : 'btn btn-large' }),
+        }, { cls: pre.ok && ready ? 'btn btn-primary btn-large' : 'btn btn-large' }),
       );
-      if (!pre.ok) drawBody.querySelector('button').disabled = true;
+      const btn = drawBody.querySelector('button');
+      btn.dataset.draw = '';
+      if (!pre.ok) btn.disabled = true;
     };
 
     renderRules();
     renderDraw();
     const analogPart = data.teams === null ? analogCard({ ctx, data, state, save, onChange: () => { renderRules(); renderDraw(); } }) : null;
     if (analogPart) analogRerender = analogPart.render;
-    add(wrap,
-      teamCard({ ctx, data, reload }),
-      analogPart?.el,
-      data.teams === null
-        ? h('details', { class: 'card rules-card', open: state.groups.length > 0 || state.exclusions.length > 0 },
-          h('summary', null, t('Untergruppen und Ausschlüsse')), rulesBody)
-        : null,
-      card(t('Auslosen'), drawBody),
-    );
-    return wrap;
+    return {
+      main: card(t('Auslosen'), drawBody),
+      teams: teamCard({ ctx, data, reload }),
+      analog: analogPart?.el ?? null,
+      rules: data.teams === null ? rulesShell.el : null,
+    };
   }
 
   // Bereits gezogen
   const canRedraw = nowSec() < round.wishDeadline;
-  add(wrap, card(t('Ausgelost'),
+  return { main: card(t('Ausgelost'),
     h('p', null, data.teams !== null
       ? t('Die Ziehung ist am {date} erfolgt. Jedes Team sieht jetzt, welches Team es beschenkt – du auch, wenn du mitwichtelst. Wer wen beschenkt, weißt nicht einmal du.', { date: formatDate(round.drawnAt) })
       : t('Die Ziehung ist am {date} erfolgt. Alle Zusagenden sehen jetzt, wen sie beschenken – du auch, wenn du mitwichtelst. Wer wen beschenkt, weißt nicht einmal du.', { date: formatDate(round.drawnAt) })),
@@ -437,6 +462,16 @@ export async function adminDrawSection({ ctx, data, reload }) {
           reload();
         }, { cls: 'btn btn-danger' }))
       : h('p', { class: 'hint' }, t('Die Wunschfrist ist vorbei; die Ziehung steht fest.')),
-  ));
-  return wrap;
+  ) };
+}
+
+/** Welche Regeln gelten? Sie stehen eingeklappt unter „Werkzeuge“ – hier erfährt man, dass es sie gibt. */
+function rulesInUse(teams, { groups, exclusions, analog }) {
+  const used = teams !== null
+    ? [tn(teams.length, '{n} Team', '{n} Teams')]
+    : [groups.length && tn(groups.length, '{n} Untergruppe', '{n} Untergruppen'), exclusions.length && tn(exclusions.length, '{n} Ausschluss', '{n} Ausschlüsse'),
+      analog.length && t('{n} ohne Smartphone', { n: analog.length })].filter(Boolean);
+  return used.length
+    ? t('Berücksichtigt: {rules}. Ändern kannst du das unten unter „Werkzeuge“.', { rules: used.join(', ') })
+    : t('Paare trennen, Teams bilden oder jemanden ohne Smartphone mitnehmen: unten unter „Werkzeuge“.');
 }

@@ -1,6 +1,6 @@
 import { donationCard } from '../lib/donation.js';
 import { adminAlbumCard } from './album.js';
-import { navTarget, sectionNav } from './section-nav.js';
+import { navTarget, sectionNav, setNavBadge } from './section-nav.js';
 import { adminAnnounceCard } from './announce.js';
 import { h, add, field, toast, errorBox, actionButton, currentPage } from '../lib/dom.js';
 import * as M from '../lib/model.js';
@@ -9,12 +9,16 @@ import { shareBar, shareText, copyText } from '../lib/share.js';
 import { toDateInput, deadlineFromInput, eventFromInput, formatDate, nowSec } from '../lib/dates.js';
 import { markdownEditor } from '../lib/editor.js';
 import { t, tn } from '../lib/i18n.js';
-import { page, card, chip, mount, setTitle, loading, notice, roundHeader, factList, md, calendarButton, qrSvg, printInviteCards, timeline } from './common.js';
+import { page, card, chip, fold, mount, setTitle, loading, notice, roundHeader, factList, md, calendarButton, qrSvg, printInviteCards } from './common.js';
+import { organizerChecklist, adminNextStep, adminLayout, nextStepCard } from './admin-steps.js';
 import { linkBase } from '../lib/api.js';
-import { adminDrawSection, helperInviteText, helperNameOf } from './admin-draw.js';
+import { adminDrawSection, helperInviteText, helperNameOf, personMenu } from './admin-draw.js';
 import { adminQuestionsCard } from './questions.js';
+import { loadAdminQuestions } from '../lib/questions.js';
 import { schrottCard } from './game.js';
 import { rulesEditor } from './rules-editor.js';
+
+export { organizerChecklist };
 
 const RSVP_CHIP = { dabei: ['dabei', 'ok'], raus: ['raus', 'muted'], offen: ['keine Antwort', ''] };
 
@@ -26,46 +30,6 @@ function groupText(meta, link) {
   return t('Wichteln mit ZeroWichtel: „{title}“. Trag dich über diesen Link selbst ein – jede:r nur einmal, bitte nur in dieser Gruppe teilen:\n{link}', { title: meta.title, link });
 }
 
-/** Checkliste für die Organisator:in: was erledigt ist und was als Nächstes kommt. */
-export function organizerChecklist({ round, participants, confirmed, selfDone, now = nowSec() }) {
-  const open = round.status === 'offen';
-  const wichteln = round.mode === 'wichteln';
-  const total = participants.length;
-  const claimed = participants.filter((p) => p.claimed).length;
-  const unanswered = participants.filter((p) => p.rsvp === 'offen').length;
-  const min = wichteln ? 3 : 2;
-  const items = [
-    [t('Admin-Link sichern'), confirmed],
-    [t('Dich selbst eintragen, falls du mitwichtelst'), selfDone || !open],
-    [tn(min, 'Mindestens {n} Person eintragen', 'Mindestens {n} Personen eintragen'), total >= min || !open],
-    [t('Alle einladen: Link teilen, Karte drucken oder Gruppenlink'), (total > 0 && claimed === total) || !open],
-    [t('Zusagen abwarten (Antwortfrist {date})', { date: formatDate(round.rsvpDeadline) }), (total > 0 && unanswered === 0) || now >= round.rsvpDeadline || !open],
-  ];
-  if (wichteln) {
-    const drawn = participants.filter((p) => p.inDraw);
-    items.push([t('Auslosen'), !open]);
-    items.push([t('Alle haben nachgesehen, wen sie beschenken'), !open && drawn.length > 0 && drawn.every((p) => p.drawSeen)]);
-    items.push([t('Bescherung am {date}', { date: formatDate(round.eventDate) }), now >= round.eventDate]);
-  } else {
-    items.push([t('Spieleabend am {date}', { date: formatDate(round.eventDate) }), now >= round.eventDate]);
-  }
-  return items.map(([text, done]) => ({ text, done: !!done }));
-}
-
-function checklistCard(items, round) {
-  const next = items.findIndex((i) => !i.done);
-  const list = h('ol', { class: 'checklist' }, items.map((it, i) => h('li', { class: [it.done && 'check-done', i === next && 'check-next'] },
-    h('span', { class: 'check-mark', 'aria-hidden': 'true' }, it.done ? '✓' : String(i + 1)),
-    h('span', { class: 'check-text' }, it.text,
-      it.done ? h('span', { class: 'visually-hidden' }, ` – ${t('erledigt')}`) : null,
-      i === next ? h('span', { class: 'check-next-label' }, t('Als Nächstes')) : null))));
-  const allDone = next === -1;
-  return h('details', { class: ['card', 'checklist-card', allDone && 'card-quiet'], open: !allDone },
-    h('summary', null, allDone ? t('Checkliste: alles erledigt') : t('Checkliste: {done} von {total} erledigt', { done: items.filter((i) => i.done).length, total: items.length })),
-    timeline(round),
-    list);
-}
-
 function groupLinkCard({ ctx, data, meta, reload }) {
   const { round, join, participants, maxParticipants } = data;
   const now = nowSec();
@@ -74,8 +38,8 @@ function groupLinkCard({ ctx, data, meta, reload }) {
     until.value = toDateInput(Math.max(round.rsvpDeadline, now + 86400));
     const max = h('input', { type: 'number', min: 1, max: maxParticipants, step: 1, inputmode: 'numeric' });
     max.value = String(Math.max(1, maxParticipants - participants.length));
-    return h('details', { class: 'card card-quiet group-link' },
-      h('summary', null, t('Gruppenlink (optional)')),
+    return h('section', { class: 'card group-link' },
+      h('h2', null, t('Gruppenlink (optional)')),
       h('p', null, t('Statt alle einzeln einzuladen, kannst du einen Link für alle teilen – z. B. in der Familien- oder Teamgruppe. Wer ihn öffnet, trägt sich selbst mit Namen ein und ist gleich dabei.')),
       h('p', { class: 'hint' }, t('Bedenke: Wer den Link hat, kann sich eintragen. Teile ihn nur in einer geschlossenen Gruppe, begrenze die Zahl und lass ihn rechtzeitig ablaufen. Einzelne Einladungen bleiben weiterhin möglich.')),
       field(t('Gültig bis'), until, t('Spätestens bis zum Wichteldatum.')),
@@ -92,7 +56,8 @@ function groupLinkCard({ ctx, data, meta, reload }) {
   const link = M.joinLink(ctx, join.token);
   const expired = now >= join.until;
   const full = join.used >= join.max;
-  return card(t('Gruppenlink'),
+  return h('section', { class: 'card' },
+    h('h2', null, t('Gruppenlink'), ' ', expired || full ? chip(t('aus'), 'muted') : chip(t('an'), 'ok')),
     h('p', { class: 'stats' },
       chip(t('{used} von {max} eingetragen', { used: join.used, max: join.max }), full ? 'warn' : 'ok'), ' ',
       expired ? chip(t('abgelaufen'), 'warn') : chip(t('gültig bis {date}', { date: formatDate(join.until) }), 'muted')),
@@ -125,8 +90,10 @@ export async function renderAdmin(root, ctx) {
   setTitle(t('Verwaltung'));
   mount(root, loading());
   let data;
+  let questions;
   try {
-    data = await M.loadAdmin(ctx);
+    // Offene Rückfragen schon vor dem Zeichnen kennen: Sie können der nächste Schritt sein
+    [data, questions] = await Promise.all([M.loadAdmin(ctx), loadAdminQuestions(ctx).catch(() => [])]);
     if (left()) return;
   } catch (e) {
     if (left()) return;
@@ -150,25 +117,20 @@ export async function renderAdmin(root, ctx) {
   saveLink({ ...(known || {}), kind: 'a', roundId: ctx.roundId, fragment, title: meta.title, eventDate: round.eventDate, confirmed });
   setTitle(meta.title);
   const reload = () => (left() ? undefined : renderAdmin(root, ctx));
-  const justCreated = sessionStorage.getItem('zw.justCreated') === ctx.roundId;
-  if (justCreated) sessionStorage.removeItem('zw.justCreated');
+  const questionsOpen = questions.filter((q) => !q.answer && !q.broken).length;
 
   // ---------- Admin-Link sichern
   const adminLink = M.adminLink(ctx);
-  const saveBox = card(confirmed ? null : t('Zuerst: Admin-Link sichern'),
-    h('p', null, t('Dieser Link ist der einzige Schlüssel zur Verwaltung. Es gibt kein Passwort und keine Wiederherstellung über den Server. Schick ihn dir selbst, z. B. in deinen Signal-Notizen-Chat, oder speichere ihn im Passwortmanager.')),
+  const saveBody = [
+    h('p', null, t('Dieser Link ist der einzige Schlüssel zur Verwaltung: kein Passwort, keine Wiederherstellung. Schick ihn dir selbst, z. B. in deinen Signal-Notizen-Chat, oder speichere ihn im Passwortmanager.')),
     shareBar({ title: t('Admin-Link'), text: t('Admin-Link für „{title}“ (ZeroWichtel) – nicht weitergeben:\n{link}', { title: meta.title, link: adminLink }), subject: `ZeroWichtel: ${meta.title}` }),
     data.emailAvailable ? adminMailForm(ctx) : null,
-    confirmed ? null : h('p', null, h('button', {
-      type: 'button',
-      class: 'btn btn-done',
-      on: { click: () => { updateLink({ kind: 'a', roundId: ctx.roundId }, { confirmed: true }); reload(); } },
-    }, t('Erledigt, ich habe den Link gesichert'))),
-  );
-  saveBox.classList.add(confirmed ? 'card-quiet' : 'card-attention');
-  const saveSection = confirmed
-    ? h('details', { class: 'card card-quiet' }, h('summary', null, t('Admin-Link')), ...[...saveBox.childNodes])
-    : saveBox;
+  ];
+  const saveBox = navTarget(h('div', null, saveBody, confirmed ? null : h('p', null, h('button', {
+    type: 'button',
+    class: 'btn btn-done',
+    on: { click: () => { updateLink({ kind: 'a', roundId: ctx.roundId }, { confirmed: true }); reload(); } },
+  }, t('Erledigt, ich habe den Link gesichert')))), 'zugang');
 
   // ---------- Teilnehmende
   const counts = {
@@ -180,10 +142,11 @@ export async function renderAdmin(root, ctx) {
   const open = round.status === 'offen';
   const drawn = round.status === 'gezogen';
   const canReinvite = open || (drawn && round.wishDeadline && nowSec() < round.wishDeadline);
-  const list = h('ul', { class: 'people' });
+  const list = h('ul', { class: 'people people-admin' });
   const analog = data.admin.analog || [];
   const nameOf = Object.fromEntries(participants.map((x) => [x.id, x.name]));
   for (const p of participants) {
+    // Ein Status je Person: Solange die Einladung offen ist, sagt „keine Antwort“ nichts Neues
     const [rsvpLabel, rsvpKind] = RSVP_CHIP[p.rsvp];
     const link = p.inviteToken ? M.inviteLink(ctx, p.id, p.inviteToken) : null;
     // Ohne Smartphone: Die Einladung geht an die Helfer:in (nur hier sichtbar, sonst für niemanden)
@@ -192,21 +155,21 @@ export async function renderAdmin(root, ctx) {
     const invite = analogEntry
       ? helperInviteText(meta, p.name, helperNameOf(analogEntry, nameOf), link)
       : inviteText(meta, p.name, link);
+    // Höchstens eine Handlung sichtbar, alles andere unter ⋯
     const actions = h('div', { class: 'person-actions' });
+    const menu = h('div', { class: 'menu-body' });
     if (link && open) {
-      add(actions,
-        h('button', { type: 'button', class: 'btn btn-small btn-primary', on: { click: (ev) => shareText(t('Einladung'), invite, ev.currentTarget) } }, analogEntry ? t('Link an Helfer:in') : t('Einladen')),
-        h('button', { type: 'button', class: 'btn btn-small', on: { click: (ev) => copyText(invite, ev.currentTarget) } }, t('Kopieren')),
+      add(actions, h('button', { type: 'button', class: 'btn btn-small', 'data-invite': '', on: { click: (ev) => shareText(t('Einladung'), invite, ev.currentTarget) } }, analogEntry ? t('Link an Helfer:in') : t('Einladen')));
+      add(menu,
+        h('button', { type: 'button', class: 'btn btn-small btn-ghost', on: { click: (ev) => copyText(invite, ev.currentTarget) } }, t('Einladung kopieren')),
         round.emailEnabled && p.hasEmail && !analogEntry
-          ? actionButton(t('Per E-Mail'), async () => {
+          ? actionButton(t('Per E-Mail einladen'), async () => {
             await M.mailInvite(ctx, p.id, p.inviteToken);
             toast(t('Einladung an {to} verschickt.', { to: p.email ?? t('die hinterlegte Adresse') }), 'ok');
-          }, { cls: 'btn btn-small' })
+          }, { cls: 'btn btn-small btn-ghost' })
           : null,
       );
     }
-    const more = h('details', { class: 'menu' }, h('summary', { class: 'btn btn-small btn-ghost', 'aria-label': t('Weitere Aktionen für {name}', { name: p.name }) }, '⋯'));
-    const menu = h('div', { class: 'menu-body' });
     add(menu,
       actionButton(t('Umbenennen'), async () => {
         const n = prompt(t('Neuer Name:'), p.name);
@@ -253,22 +216,25 @@ export async function renderAdmin(root, ctx) {
         }, { cls: 'btn btn-small btn-ghost btn-danger' }),
       );
     }
-    add(more, menu);
-    add(actions, more);
+    add(actions, personMenu(p.name, menu));
+    const extras = [
+      !p.claimed && p.rsvp !== 'offen' ? chip(t(rsvpLabel), rsvpKind) : null,
+      p.viaGroup ? chip(t('per Gruppenlink'), 'muted') : null,
+      p.hasEmail ? chip(p.notify ? t('✉ E-Mail') : t('✉ ohne Erinnerungen'), 'muted') : null,
+      analogEntry ? chip(t('ohne Smartphone · hilft: {helper}', { helper: helperNameOf(analogEntry, nameOf) }), 'muted') : null,
+      helping ? chip(t('hilft {name}', { name: nameOf[helping.pid] ?? '?' }), 'muted') : null,
+      p.wishFrozenAt ? chip(t('Wünsche festgelegt'), 'muted') : null,
+      p.unlockRequested ? chip(t('bittet um Freigabe der Wünsche'), 'warn') : null,
+    ].filter(Boolean);
     add(list, h('li', { class: 'person' },
       h('div', { class: 'person-main' },
-        h('span', { class: 'person-name' }, p.name),
-        h('span', { class: 'person-chips' },
-          p.viaGroup ? chip(t('per Gruppenlink'), 'muted') : p.claimed ? chip(t('angenommen'), 'ok') : chip(t('Einladung offen'), 'warn'),
-          p.hasEmail ? chip(p.notify ? t('✉ E-Mail') : t('✉ ohne Erinnerungen'), 'muted') : null,
-          analogEntry ? chip(t('ohne Smartphone · hilft: {helper}', { helper: helperNameOf(analogEntry, nameOf) }), 'muted') : null,
-          helping ? chip(t('hilft {name}', { name: nameOf[helping.pid] ?? '?' }), 'muted') : null,
-          p.wishFrozenAt ? chip(t('Wünsche festgelegt'), 'muted') : null,
-          p.unlockRequested ? chip(t('bittet um Freigabe der Wünsche'), 'warn') : null,
-          chip(t(rsvpLabel), rsvpKind)),
+        h('span', { class: 'person-line' },
+          h('span', { class: 'person-name' }, p.name),
+          p.claimed ? chip(t(rsvpLabel), rsvpKind) : chip(t('Einladung offen'), 'warn')),
+        extras.length ? h('span', { class: 'person-chips' }, extras) : null,
         // Festlegung aufheben (2.11): auf Bitte der Person oder von sich aus; nur vor der Wunschfrist sinnvoll
         p.wishFrozenAt && nowSec() < (round.wishDeadline ?? 0)
-          ? h('p', { class: 'person-unfreeze' }, actionButton(p.unlockRequested ? t('Wünsche wieder freigeben') : t('Festlegung aufheben'), async () => {
+          ? h('p', { class: 'person-unfreeze', 'data-unfreeze': p.unlockRequested ? '' : null }, actionButton(p.unlockRequested ? t('Wünsche wieder freigeben') : t('Festlegung aufheben'), async () => {
             if (!confirm(t('Festlegung der Wünsche von {name} aufheben? {name} kann die Wünsche dann wieder ändern; der Wichtel sieht, dass sie nicht mehr festgelegt sind.', { name: p.name }))) return;
             await M.unfreezeWishes(ctx, p.id);
             toast(t('Festlegung aufgehoben.'), 'ok');
@@ -279,7 +245,7 @@ export async function renderAdmin(root, ctx) {
       actions,
     ));
   }
-  if (!participants.length) add(list, h('li', { class: 'empty' }, t('Noch niemand eingeladen. Trag als Erstes dich selbst ein, wenn du mitwichtelst.')));
+  if (!participants.length) add(list, h('li', { class: 'empty' }, t('Noch niemand eingetragen.')));
 
   const nameInput = h('input', { type: 'text', maxlength: M.LIMITS.name, placeholder: t('Name oder Spitzname'), autocomplete: 'off', 'aria-label': t('Name') });
   const emailInput = round.emailEnabled
@@ -288,7 +254,7 @@ export async function renderAdmin(root, ctx) {
   const addForm = h('form', { class: ['add-person', emailInput && 'add-person-email'] },
     nameInput,
     emailInput,
-    h('button', { type: 'submit', class: 'btn btn-primary' }, t('Hinzufügen')),
+    h('button', { type: 'submit', class: 'btn' }, t('Hinzufügen')),
   );
   addForm.addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -304,21 +270,9 @@ export async function renderAdmin(root, ctx) {
     }
   });
 
-  // Organisator:in wichtelt mit? Der Admin-Link macht niemanden zur Teilnehmer:in. Der Hinweis verschwindet,
-  // sobald auf diesem Gerät eine eigene Teilnahme an der Runde gespeichert ist oder „wichtle nicht mit“ gewählt wurde.
+  // Organisator:in wichtelt mit? Der Admin-Link macht niemanden zur Teilnehmer:in. Die Frage (nächster Schritt)
+  // verschwindet, sobald auf diesem Gerät eine eigene Teilnahme an der Runde gespeichert ist oder „wichtle nicht mit“ gewählt wurde.
   const selfJoined = listLinks().some((e) => e.kind === 'p' && e.roundId === ctx.roundId);
-  const selfHint = open && !selfJoined && !known?.notPlaying
-    ? h('div', { class: 'notice notice-warn self-hint' },
-      h('p', null, h('strong', null, t('Wichtelst du selbst mit?')), ' ',
-        t('Dann trag dich hier wie alle anderen als Person ein und nimm deine Einladung über „Selbst hier öffnen“ an.'), ' ',
-        t('Der Admin-Link allein macht dich nicht zur Teilnehmer:in – ohne eigene Einladung wirst du nicht mit ausgelost.')),
-      h('p', null, h('button', {
-        type: 'button',
-        class: 'btn btn-ghost btn-small',
-        on: { click: () => { updateLink({ kind: 'a', roundId: ctx.roundId }, { notPlaying: true }); reload(); } },
-      }, t('Ich wichtle nicht selbst mit'))))
-    : null;
-
   // Einladungskarten: offene Einladungen und ggf. der Gruppenlink, je mit QR-Code
   const printable = open ? participants.filter((p) => p.inviteToken && !p.claimed) : [];
   const joinActive = open && data.join && nowSec() < data.join.until && data.join.used < data.join.max;
@@ -342,13 +296,12 @@ export async function renderAdmin(root, ctx) {
     : null;
 
   const peopleCard = card(t('Teilnehmende ({n}/{max})', { n: counts.total, max: data.maxParticipants }),
-    selfHint,
     h('p', { class: 'stats' },
       chip(t('{n} angenommen', { n: counts.claimed })), ' ', chip(t('{n} dabei', { n: counts.dabei }), 'ok'), ' ', chip(t('{n} raus', { n: counts.raus }), 'muted')),
     list,
     open && counts.total < data.maxParticipants ? addForm : null,
-    printBtn ? h('p', { class: 'print-row' }, printBtn, ' ', h('span', { class: 'hint' }, t('Vier Karten pro Seite, mit QR-Code – schön zum Verschenken oder Aufhängen.'))) : null,
-    open ? h('p', { class: 'hint' }, t('Namen sehen alle Eingeladenen. Pseudonyme sind ausdrücklich erlaubt. Jede Einladung gilt für genau eine Person und wird beim ersten Öffnen eingelöst.')) : null,
+    printBtn ? h('p', { class: 'print-row' }, printBtn, ' ', h('span', { class: 'hint' }, t('Vier Karten pro Seite, mit QR-Code.'))) : null,
+    open ? h('p', { class: 'hint' }, t('Namen sehen alle Eingeladenen, Pseudonyme sind erlaubt. Jede Einladung gilt für eine Person und wird beim Annehmen eingelöst.')) : null,
   );
 
   // ---------- Bearbeiten
@@ -365,39 +318,83 @@ export async function renderAdmin(root, ctx) {
     toast(t('Runde gelöscht. Alle Daten sind entfernt.'), 'ok');
     location.hash = '';
   }, { cls: 'btn btn-danger' });
-  const dangerCard = h('details', { class: 'card card-danger' },
-    h('summary', null, t('Runde beenden und löschen')),
+  const dangerCard = h('section', { class: 'card card-danger' },
+    h('h2', null, t('Runde beenden und löschen')),
     h('p', null, t('Löscht sofort und unwiderruflich alle Daten dieser Runde: Namen, Antworten, Wünsche, Zuordnungen, Nachrichten. Alle Links werden ungültig.')),
     field(t('Zur Bestätigung den Titel eintippen'), confirmInput),
     delBtn,
   );
 
-  const checklist = organizerChecklist({ round, participants, confirmed, selfDone: selfJoined || !!known?.notPlaying });
+  // ---------- Nächster Schritt
+  const selfDone = selfJoined || !!known?.notPlaying;
+  const now = nowSec();
+  const nextStep = (openCount) => adminNextStep({ round, participants, confirmed, selfDone, questionsOpen: openCount, joinOpen: !!joinActive, now });
+  const nextCard = (openCount) => navTarget(nextStepCard({
+    items: organizerChecklist({ round, participants, confirmed, selfDone, now }),
+    step: nextStep(openCount),
+    saveBox,
+    round, meta, participants,
+    questionsOpen: openCount,
+    team: data.teams !== null,
+    ownInvites: participants.filter((p) => p.inviteToken && !p.claimed && !analog.some((e) => e.pid === p.id))
+      .map((p) => ({ name: p.name, href: `#${M.inviteLink(ctx, p.id, p.inviteToken).split('#')[1]}` })),
+    notPlaying: () => { updateLink({ kind: 'a', roundId: ctx.roundId }, { notPlaying: true }); reload(); },
+  }), 'checkliste');
+  // Beantworten und Löschen zeichnet nur die Liste der Rückfragen neu – Karte oben, Rahmen und Zahl im Menü ziehen nach
+  const questionsChanged = (openCount) => {
+    if (left()) return;
+    root.querySelector('.admin-now')?.replaceWith(nextCard(openCount));
+    root.querySelector('[data-nav="fragen"]')?.classList.toggle('card-attention', openCount > 0);
+    setNavBadge('fragen', openCount, tn(openCount, '{n} offene Rückfrage', '{n} offene Rückfragen'));
+  };
 
-  const drawSection = await adminDrawSection({ ctx, data, reload });
+  const draw = await adminDrawSection({ ctx, data, reload, ready: nextStep(0).id === 'auslosen' });
   if (left()) return;
+
+  // ---------- Reihenfolge: oben, was gerade zählt; alles andere eingeklappt unter „Werkzeuge“
+  const albumCard = adminAlbumCard({ ctx, data, reload });
+  const layout = adminLayout({
+    mode: round.mode, open, confirmed, teams: data.teams !== null, album: !!albumCard,
+    // Erst wenn es jemanden gibt, der die Nachricht lesen kann (2.15)
+    people: participants.length > 0 || (data.announcements?.length ?? 0) > 0,
+  });
+  const top = {
+    jetzt: () => nextCard(questionsOpen),
+    teilnehmende: () => navTarget(peopleCard, 'teilnehmende'),
+    ziehung: () => navTarget(draw.main, 'ziehung'),
+    schrott: () => navTarget(schrottCard({ meta, round, packages: counts.dabei, storageKey: round.id }), 'schrott'),
+  };
+  const tools = {
+    gruppenlink: () => navTarget(groupLinkCard({ ctx, data, meta, reload }), 'gruppenlink'),
+    analle: () => navTarget(adminAnnounceCard({ ctx, data, reload }), 'analle'),
+    fragen: () => navTarget(adminQuestionsCard({ ctx, data, reload, onOpen: questionsChanged }), 'fragen'),
+    teams: () => draw.teams,
+    analog: () => draw.analog,
+    regeln: () => draw.rules,
+    album: () => navTarget(albumCard, 'album'),
+    infos: () => navTarget(card(t('Details zur Runde'), meta.greeting ? md(meta.greeting) : null, factList(round, meta), calendarButton({ round, meta, role: 'admin', url: `${linkBase()}/` })), 'infos'),
+    bearbeiten: () => navTarget(editCard, 'bearbeiten'),
+    zugang: () => navTarget(card(t('Admin-Link'), saveBody), 'zugang'),
+    loeschen: () => navTarget(dangerCard, 'loeschen'),
+  };
+  const tool = (key) => {
+    const el = tools[key]();
+    const { nav } = el.dataset;
+    return navTarget(fold(el, `admin-${key}`, { open: key === 'fragen' && questionsOpen > 0 }), nav);
+  };
 
   mount(root, page(
     roundHeader(round, meta, chip(t('Verwaltung'), 'admin')),
-    justCreated ? notice(t('Die Runde ist angelegt. Sichere jetzt den Admin-Link. Danach trag dich selbst ein, falls du mitwichtelst, und lade die Teilnehmenden ein.'), 'ok') : null,
-    navTarget(saveSection, 'zugang'),
-    navTarget(checklistCard(checklist, round), 'checkliste'),
-    // Erst wenn es jemanden gibt, der die Nachricht lesen kann (2.15)
-    participants.length || data.announcements?.length ? navTarget(adminAnnounceCard({ ctx, data, reload }), 'analle') : null,
-    meta.greeting ? card(null, md(meta.greeting)) : null,
-    navTarget(card(null, factList(round, meta), calendarButton({ round, meta, role: 'admin', url: `${linkBase()}/` })), 'infos'),
-    round.mode === 'schrott' ? navTarget(schrottCard({ meta, round, packages: counts.dabei, storageKey: round.id }), 'schrott') : null,
-    navTarget(peopleCard, 'teilnehmende'),
-    open ? navTarget(groupLinkCard({ ctx, data, meta, reload }), 'gruppenlink') : null,
-    navTarget(drawSection, 'ziehung'),
-    navTarget(adminQuestionsCard({ ctx, data, reload }), 'fragen'),
-    navTarget(adminAlbumCard({ ctx, data, reload }), 'album'),
-    navTarget(editCard, 'bearbeiten'),
+    layout.top.map((key) => top[key]()),
+    h('h2', { class: 'group-title' }, t('Werkzeuge')),
+    h('div', { class: 'tools' }, layout.tools.filter((key) => key !== 'loeschen').map(tool)),
     donationCard(card, { inRound: true }),
-    navTarget(dangerCard, 'loeschen'),
+    tool('loeschen'),
   ));
   sectionNav(root);
+  if (questionsOpen) questionsChanged(questionsOpen);
 }
+
 
 function adminMailForm(ctx) {
   const input = h('input', { type: 'email', maxlength: 254, placeholder: t('deine@adresse.de'), autocomplete: 'email', inputmode: 'email', 'aria-label': t('Deine E-Mail-Adresse') });
@@ -457,8 +454,7 @@ function editSection(ctx, round, meta, reload, emailAvailable = false) {
     reload();
   }, { cls: 'btn btn-primary' });
 
-  return h('details', { class: 'card' },
-    h('summary', null, t('Runde bearbeiten')),
+  return card(t('Runde bearbeiten'),
     field(t('Titel'), title),
     h('div', { class: 'field' }, h('label', null, t('Begrüßung und Beschreibung')), greeting.el),
     field(t('Betragslimit in €'), budget, t('Leer = kein Limit.')),

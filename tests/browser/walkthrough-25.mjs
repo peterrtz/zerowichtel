@@ -2,7 +2,7 @@
 // Gruppenlink ein und wählen ihr Team (Höchstgröße), Ziehung zwischen Teams, gemeinsamer Team-Wunschzettel
 // mit Schutz vor gegenseitigem Überschreiben, Wichtelpost zwischen Teams, kein Klartext in der Datenbank.
 //   CHROME_PATH=… SHOTS=… node tests/browser/walkthrough-25.mjs
-import { deutsch, settle } from './lang.mjs';
+import { deutsch, settle, openCards } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -157,6 +157,7 @@ try {
     await admin.evaluate(() => { location.hash = '#datenschutz'; });
     await admin.evaluate(() => history.back());
     await waitText(admin, 'Ziehung möglich: 3 Teams beschenken sich im Kreis.');
+    await openCards(admin, 'Team-Wichteln');
     await shotCard(admin, 'Zuordnung', 'admin-zuordnung');
     await axe(admin, 'Admin: Zuordnung und Auslosen');
     const sel = await admin.$eval('select[aria-label="Team für Eva"]', (s) => s.selectedOptions[0].textContent);
