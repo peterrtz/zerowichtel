@@ -174,13 +174,18 @@ try {
     });
     const box = await (await p.$('.gift .seal')).boundingBox();
     await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    const plan = await p.evaluate(() => Math.max(0, ...document.getAnimations().filter((a) => a.effect.target.closest('.unwrap-layer')).map((a) => a.effect.getComputedTiming().endTime)));
+    expect(await p.$eval('.reveal-rest', (e) => e.inert), 'Wunschliste ist beim Auspacken schon anklickbar (Doppelklick)');
     await p.waitForSelector('.reveal-head');
     expect(await p.evaluate(() => document.activeElement.classList.contains('reveal-head')), 'Fokus nicht auf dem Namen');
     expect(/^Du beschenkst \S/.test(await p.$eval('.reveal-head', (e) => e.textContent)), 'Überschrift nennt nicht „Du beschenkst …“');
     await p.waitForFunction(() => window.seen.end, { polling: 20, timeout: 3000 });
     const ms = await p.evaluate(() => window.seen.end - window.seen.start);
-    expect(ms > 300 && ms <= 700, `Auspacken dauert ${Math.round(ms)} ms`);
-    console.log(`     Auspacken: ${Math.round(ms)} ms`);
+    // Geplante Dauer hart prüfen; die gemessene hängt von der Last des Rechners ab
+    expect(plan > 300 && plan <= 700, `Auspacken ist auf ${plan} ms angelegt`);
+    expect(ms < 2000, `Auspacken dauert ${Math.round(ms)} ms`);
+    console.log(`     Auspacken: angelegt auf ${plan} ms, gemessen ${Math.round(ms)} ms`);
+    await p.waitForFunction(() => !document.querySelector('.reveal-rest').inert, { timeout: 3000 }).catch(() => problems.push('Wunschliste bleibt gesperrt'));
     expect(await paperOf(p, '.reveal-strip') !== '', 'Papierstreifen fehlt');
     await noteSizes(p, 'ausgepackt');
   });

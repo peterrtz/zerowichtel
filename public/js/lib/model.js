@@ -78,7 +78,7 @@ export function cleanText(s, max) {
  */
 function sealedName(name) {
   const s = cleanText(name, LIMITS.name);
-  return s.toWellFormed ? s.toWellFormed() : s.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '\uFFFD');
+  return s.toWellFormed ? s.toWellFormed() : s.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g, (m) => (m.length === 2 ? m : '\uFFFD'));
 }
 
 export function validateMeta(meta) {

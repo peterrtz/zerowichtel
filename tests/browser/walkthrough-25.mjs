@@ -172,6 +172,11 @@ try {
     for (const p of Object.values(people)) await p.reload();
     const ada = people.Adelheid;
     await waitText(ada, 'Päckchen auspacken');
+    // Ein Papier je Team (2.17): Adelheid und Bea gleich, die anderen anders
+    const paper = async (p) => { await p.waitForSelector('.gift .ln'); return p.$$eval('.gift .ln path', (x) => x.map((y) => y.getAttribute('d')).join('|')); };
+    const mine = await paper(ada);
+    if (await paper(people.Bea) !== mine) problems.push('Team Einkauf: Adelheid und Bea haben verschiedenes Geschenkpapier');
+    if (await paper(people.Cem) === mine || await paper(people.Eva) === mine) problems.push('Zwei Teams haben dasselbe Geschenkpapier');
     await ada.click('.gift');
     await waitText(ada, 'Euer Team beschenkt');
     target = await ada.$eval('.reveal-name', (e) => e.textContent);

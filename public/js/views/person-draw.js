@@ -519,7 +519,7 @@ function teamChoiceCard({ pctx, data, reload }) {
 /** Nach der Auslosung: Team beschenkt Team. */
 async function teamDrawnView({ round, meta, name, drawn, reload, out, giftBox }) {
   const { giving, receiving, myTeam, receiverTeam } = drawn;
-  const [giveBox, recvBox, paper] = await Promise.all([M.loadMailbox(giving, 'g'), M.loadMailbox(receiving, 'r'), paperCode(receiving.m)]); // ein Papier für das ganze Team
+  const [giveBox, recvBox, paper] = await Promise.all([M.loadMailbox(giving, 'g'), M.loadMailbox(receiving, 'r'), paperCode(receiving.m, receiving.t)]); // ein Papier für das ganze Team
   const now = nowSec();
   const openUntil = recvBox.openUntil ?? round.eventDate;
   const canWrite = now < openUntil;

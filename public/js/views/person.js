@@ -256,7 +256,8 @@ export async function renderPerson(root, pctx) {
     secondDevice(link),
   ];
   // Gerade angenommen: Das Papier der Einladung bekommt sein Muster (2.17)
-  const fresh = (justClaimed || justJoined) && round.mode === 'wichteln' && round.status === 'offen';
+  // (nicht bei Teams: Die bekommen nach der Auslosung ein gemeinsames)
+  const fresh = (justClaimed || justJoined) && round.mode === 'wichteln' && round.status === 'offen' && !data.teams;
   let accessSection;
   if (confirmed) {
     accessSection = h('details', { class: 'card card-quiet' }, h('summary', null, t('Mein Zugang und Wiederherstellung')),

@@ -2,7 +2,7 @@
 //
 // Das Muster hat 16 Hexziffern, je Ziffer eine Strichkachel: ein Feld aus 4 × 4 Kacheln, an der Mitte waagerecht und
 // senkrecht gespiegelt und wiederholt. Ohne Spiegelung sähen alle Muster für das Auge gleich aus.
-// Die Ziffern leitet der Browser per HKDF aus dem persönlichen Geheimnis ab. Rückwärts kommt man vom Muster nicht zum
+// Die Ziffern leitet der Browser per HKDF aus dem persönlichen Geheimnis ab (Teams: aus dem gemeinsamen Postfach). Rückwärts kommt man vom Muster nicht zum
 // Schlüssel. Der echte Geheimtext wird nie gezeigt: Ein geteiltes Bildschirmfoto ließe sich sonst einer Zeile in der
 // Datenbank zuordnen.
 //
@@ -23,9 +23,13 @@ export const TILES = [
 /** Papier ohne Person: Startseite, Verwaltung, Vorschau. */
 export const NEUTRAL = '6b2a7c31d5e0942f';
 
-/** 16 Hexziffern aus einem Schlüssel (base64url). */
-export async function paperCode(secret) {
-  const bytes = await hkdf(b64uDecode(secret), 'gift-paper', 8);
+/**
+ * 16 Hexziffern aus einem oder mehreren Geheimnissen (base64url). Einzeln: das persönliche Geheimnis. Teams: Schlüssel und
+ * Empfangs-Token des gemeinsamen Postfachs – das schenkende Team kennt nur den Schlüssel, der Server nur den Hash des
+ * Tokens, also kann keiner von beiden allein das Papier berechnen.
+ */
+export async function paperCode(...secrets) {
+  const bytes = await hkdf(new Uint8Array(secrets.flatMap((s) => [...b64uDecode(s)])), 'gift-paper', 8);
   return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 

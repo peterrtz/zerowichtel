@@ -394,6 +394,7 @@ input[type="url"]:focus, input[type="email"]:focus, select:focus { border-color:
 .inline-details summary { cursor: pointer; font-weight: 700; color: var(--link); margin-top: 8px; }
 
 .check { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 8px 0; margin-bottom: 12px; cursor: pointer; }
+.field > label.check { display: flex; }
 .check input, .gift-check input { appearance: none; flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: 1px 0 0; border: 2px solid var(--field-line); border-radius: 6px; background: var(--field); cursor: pointer; }
 .check input:checked, .gift-check input:checked { background: var(--mark); border-color: var(--mark); }
 .check input:checked::after, .gift-check input:checked::after { content: ""; width: 6px; height: 12px; border: solid var(--mark-ink); border-width: 0 3px 3px 0; transform: translateY(-1px) rotate(45deg); }
@@ -936,7 +937,9 @@ details.card-fold > summary { padding: 14px 18px; min-height: 44px; }
 details.card-fold > summary > h2 { margin: 0; }
 details.card-fold[open] > summary { margin-bottom: 0; }
 .card-fold-body { padding: 0 18px 18px; }
+.card-fold-body > :first-child { margin-top: 0; }
 .card-fold-body > :last-child { margin-bottom: 0; }
+.md + .facts { margin-top: 14px; }
 
 .lead + .countdown { margin-top: -22px; }
 .countdown-line { margin: 0; color: var(--ink-2); }

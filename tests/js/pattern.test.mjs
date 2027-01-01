@@ -14,6 +14,13 @@ test('Gleicher Schlüssel, gleiches Papier – festgehalten, damit kein Update e
   assert.ok(TILES.every((d) => d.split('M').length - 1 <= 3), 'höchstens drei Striche je Kachel');
 });
 
+test('Team-Papier: erst Schlüssel und Empfangs-Token zusammen ergeben es', async () => {
+  const both = await paperCode(key(1), key(2));
+  assert.notEqual(both, await paperCode(key(1)));
+  assert.notEqual(both, await paperCode(key(1), key(3)));
+  assert.equal(both, await paperCode(key(1), key(2)));
+});
+
 test('1.000 Schlüssel ohne Dublette', async () => {
   const seen = new Set();
   for (let i = 0; i < 1000; i++) {

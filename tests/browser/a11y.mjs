@@ -221,7 +221,7 @@ try {
   await t.select('#theme-select', 'dark');
   await t.reload({ waitUntil: 'domcontentloaded' });
   const early = await t.evaluate(() => ({ theme: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor }));
-  if (early.theme !== 'dark' || early.bg !== 'rgb(17, 22, 18)') problems.push(`Nach Neuladen nicht dunkel: ${JSON.stringify(early)}`);
+  if (early.theme !== 'dark' || early.bg !== 'rgb(16, 19, 42)') problems.push(`Nach Neuladen nicht dunkel: ${JSON.stringify(early)}`);
   // Design-Auswahl im Menü zeigt die gespeicherte Wahl und setzt mit „Wie Gerät“ zurück
   const selVal = await t.$eval('#theme-select', (s) => s.value);
   if (selVal !== 'dark') problems.push(`Design-Auswahl zeigt „${selVal}“ statt „dark“`);

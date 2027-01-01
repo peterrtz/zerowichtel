@@ -78,6 +78,11 @@ export function revealBox(key, gift, rest = []) {
     const point = ev.clientX || ev.clientY ? { x: ev.clientX - rect.left, y: ev.clientY - rect.top } : { x: rect.width / 2, y: rect.height / 2 };
     clear(all);
     add(all, open());
+    // Unter dem Finger liegt jetzt die Wunschliste: Ein Doppelklick dürfte dort keinen Link öffnen (der Shop sähe die
+    // Adresse der schenkenden Person). Darum kurz gesperrt, auch ohne Animation.
+    const body = all.querySelector('.reveal-rest');
+    body.inert = true;
+    setTimeout(() => { body.inert = false; }, 700);
     all.querySelector('.reveal-head').focus({ preventScroll: true });
     unwrapAnimation(all, art, rect, point);
   });

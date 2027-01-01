@@ -270,7 +270,7 @@ try {
     await axe(a, 'Teilnehmende: abgehakt');
     const c = pages.Cleo;
     await c.bringToFront();
-    await c.reload();
+    await unwrap(c);
     await waitText(c, 'Mein Geschenk ist besorgt und verpackt');
     if (await c.evaluate(() => document.querySelector('.gift-check input').checked)) problems.push('Cleo sieht Annas Haken');
     await admin.reload();

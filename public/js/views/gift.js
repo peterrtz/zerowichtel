@@ -89,7 +89,7 @@ function fitName(name) {
   Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'nowrap', fontSize: '100px' });
   band.append(probe);
   let widest = 1;
-  for (const w of name.textContent.split(/\s+|(?<=-)/).filter(Boolean)) {
+  for (const w of name.textContent.match(/[^\s-]+-*|-+/g) ?? []) {
     probe.textContent = w;
     widest = Math.max(widest, probe.getBoundingClientRect().width);
   }
