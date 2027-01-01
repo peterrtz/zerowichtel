@@ -73,6 +73,7 @@ async function unwrap(page) {
   await page.waitForSelector('.gift, .reveal-name', { timeout: 10000 });
   if (await page.$('.gift')) await page.click('.gift');
   await waitText(page, 'Du beschenkst');
+  await page.waitForFunction(() => !document.querySelector('.reveal-rest').inert); // beim Auspacken kurz gesperrt (2.17)
   return page.$eval('.reveal-name', (e) => e.textContent);
 }
 /** Einladung annehmen, Zugang als gesichert bestätigen, zusagen. */

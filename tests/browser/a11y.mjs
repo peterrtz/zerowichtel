@@ -237,7 +237,7 @@ try {
   await t2.goto(`${srv.base}/`, { waitUntil: 'networkidle0' });
   await t2.select('#theme-select', 'light');
   const forcedLight = await t2.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  if (forcedLight !== 'rgb(247, 243, 234)') problems.push(`Hell bei dunklem Gerät: ${forcedLight}`);
+  if (forcedLight !== 'rgb(242, 243, 248)') problems.push(`Hell bei dunklem Gerät: ${forcedLight}`);
 
   // ---------- 320 px und Textabstände
   const z = await newPage({ width: 320 });
