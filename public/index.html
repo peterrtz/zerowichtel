@@ -7,14 +7,22 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
   <meta name="tdm-reservation" content="1">
   <meta name="description" content="ZeroWichtel – Wichteln und Schrottwichteln ohne Konto, Ende-zu-Ende-verschlüsselt.">
-  <meta name="theme-color" content="#1f3d2b" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#111612" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f2f3f8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#10132a" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
   <title>ZeroWichtel</title>
+  <!-- Vorschau geteilter Links: für alle gleich, nie mit Namen oder persönlichem Muster (der Teil nach # erreicht den Server nicht) -->
+  <meta property="og:title" content="ZeroWichtel">
+  <meta property="og:description" content="Wichteln ohne Konto. Und ohne Datenspur.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="icons/vorschau.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <script src="js/theme.js"></script>
+  <link rel="preload" href="fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/app.css">
   <script type="module" src="js/app.js"></script>
 </head>
@@ -23,8 +31,8 @@
   <header class="topbar" id="topbar">
     <div class="topbar-inner">
       <a class="brand" href="#" aria-label="ZeroWichtel – Startseite" data-i18n-label>
-        <img src="icons/icon.svg" alt="" width="28" height="28">
-        <span>Zero<b>Wichtel</b></span>
+        <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect class="logo-die" x="5" y="17" width="45" height="45" rx="12"/><g class="logo-dot"><circle cx="17" cy="35" r="3.9"/><circle cx="27.5" cy="43.5" r="3.9"/><circle cx="38" cy="52" r="3.9"/></g><path class="logo-hat" d="M12 18C14 7 30-1 53 6c-6 3-9 7-9 12Z"/><rect class="logo-brim" x="9" y="14" width="38" height="8" rx="4"/><circle class="logo-hat" cx="55" cy="8" r="5.5"/></svg>
+        <span>ZeroWichtel</span>
       </a>
       <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="main-menu">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="menu-lines" d="M4 6.5h16M4 12h16M4 17.5h16"/><path class="menu-cross" d="M6 6l12 12M18 6 6 18"/></svg>
@@ -44,11 +52,6 @@
               <option value="dark" data-i18n>Dunkel</option>
             </select>
           </div>
-          <button type="button" class="menu-row" id="snow-toggle" aria-pressed="false" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5M4.6 11l3.4-1-.9-3.4M19.4 13l-3.4 1 .9 3.4M19.4 11l-3.4-1 .9-3.4M4.6 13l3.4 1-.9 3.4"/></svg>
-            <span data-i18n>Schneefall</span>
-            <span class="switch" aria-hidden="true"></span>
-          </button>
           <button type="button" class="menu-row" id="music-toggle" aria-pressed="false" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 17.5V6l10-2.5v11.8M9 9.5 19 7"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.3" r="2.5"/></svg>
             <span data-i18n>Hintergrundmusik</span>

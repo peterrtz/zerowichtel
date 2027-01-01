@@ -1,21 +1,18 @@
-// Kleine Extras rund ums Wichteln: Countdown mit Adventstürchen und Schnee, Enthüllungsmoment, Ideen-Würfel.
+// Kleine Extras rund ums Wichteln: Countdown mit Adventstürchen, Enthüllungsmoment, Ideen-Würfel.
 // Alles läuft nur im Browser; nichts davon erreicht den Server.
 
 import { h, add, clear } from '../lib/dom.js';
 import { t, tn } from '../lib/i18n.js';
 import { calendarDaysUntil, formatDate, euro } from '../lib/dates.js';
 import { rollIdeaItem, adventTip, loadIdeas, AGE_GROUPS } from '../lib/ideas.js';
-import { offerSnow, withdrawSnow, reducedMotion } from '../lib/snow.js';
+import { parcel, revealedCard, unwrapAnimation } from './gift.js';
 
 // ---------- Countdown
 
 /** Countdown bis zum Wichteldatum als Zeile unter dem Titel; im Advent darunter ein Türchen mit Tipp. Danach: null. */
 export function countdownLine(round, now = new Date()) {
   const days = calendarDaysUntil(round.eventDate, now.getTime());
-  if (days < 0) {
-    withdrawSnow();
-    return null;
-  }
+  if (days < 0) return null;
   const wichteln = round.mode === 'wichteln';
   const text = days === 0
     ? (wichteln ? t('Heute ist Bescherung.') : t('Heute ist Spieleabend.'))
@@ -23,7 +20,6 @@ export function countdownLine(round, now = new Date()) {
       ? tn(days, 'Noch {n} Tag bis zur Bescherung.', 'Noch {n} Tage bis zur Bescherung.')
       : tn(days, 'Noch {n} Tag bis zum Spieleabend.', 'Noch {n} Tage bis zum Spieleabend.');
   const advent = now.getMonth() === 11 && now.getDate() <= 24 ? now.getDate() : null;
-  offerSnow();
   return h('div', { class: 'countdown' },
     h('p', { class: 'countdown-line' }, h('strong', null, text), days === 0 ? null : ` ${formatDate(round.eventDate)}`),
     advent
@@ -31,6 +27,12 @@ export function countdownLine(round, now = new Date()) {
         h('span', { class: 'advent-door', 'aria-hidden': 'true' }, String(advent)),
         h('p', null, h('strong', null, t('Türchen {n}:', { n: advent })), ' ', adventTip(advent)))
       : null);
+}
+
+/** Budget und Tag in einem Satz, für Einladung und ausgepacktes Päckchen. */
+export function giftFacts(round, meta) {
+  const date = formatDate(round.eventDate);
+  return meta.budget === null || meta.budget === undefined ? t('Bescherung am {date}', { date }) : t('bis {budget}, Bescherung am {date}', { budget: euro(meta.budget), date });
 }
 
 // ---------- Enthüllungsmoment
@@ -52,47 +54,33 @@ function markRevealed(key) {
   try { localStorage.setItem(REVEALED, JSON.stringify([...s].slice(-50))); } catch { /* privater Modus */ }
 }
 
-/**
- * Beim ersten Ansehen nach der Ziehung liegt die Zuordnung in einem Päckchen, das man auspackt.
- * key: z. B. Personen-ID plus Zeitpunkt der Ziehung (nach einer Neuziehung gibt es wieder ein Päckchen).
- * content: Elemente, die danach sichtbar sind; rest: alles Weitere der Karte (Wünsche, Nachfragen). Solange das Päckchen zu
- * ist, steht es allein – Wünsche darunter würden den Moment vorwegnehmen (2.15.1).
- */
 /** Ist dieses Päckchen auf diesem Gerät schon ausgepackt? */
 export const isRevealed = (key) => revealedSet().has(key);
 
-export function revealBox(key, content, rest = []) {
-  const wrap = h('div', { class: 'reveal-wrap' });
-  const more = h('div', { class: 'reveal-rest' }, rest);
-  const all = h('div', null, wrap, more);
-  if (revealedSet().has(key)) {
-    add(wrap, content);
-    return all;
-  }
-  more.hidden = true;
-  const box = h('button', { type: 'button', class: 'gift', 'aria-describedby': 'gift-hint' },
-    h('span', { class: 'gift-lid', 'aria-hidden': 'true' }),
-    h('span', { class: 'gift-box', 'aria-hidden': 'true' }),
-    h('span', { class: 'gift-label' }, t('Päckchen auspacken')));
-  const hint = h('p', { class: 'hint', id: 'gift-hint' }, t('Es wurde ausgelost! Im Päckchen steht, wen du beschenkst.'));
-  box.addEventListener('click', () => {
+/**
+ * Beim ersten Ansehen nach der Ziehung liegt die Zuordnung in einem Päckchen, das man auspackt.
+ * key: z. B. Personen-ID plus Zeitpunkt der Ziehung (nach einer Neuziehung gibt es wieder ein Päckchen).
+ * gift: { code (Papier), forName, hint, kicker, name, facts }; rest: alles Weitere der Karte (Wünsche, Nachfragen).
+ * Solange das Päckchen zu ist, steht es allein, und der Name steht noch nicht im Dokument (2.15.1).
+ */
+export function revealBox(key, gift, rest = []) {
+  const open = () => revealedCard(gift, rest);
+  if (isRevealed(key)) return open();
+  const art = parcel(gift.code, gift.forName);
+  // Päckchen und Beschriftung sind ein Knopf: Wer auf das Siegel tippt, packt auch aus (2.17)
+  const box = h('button', { type: 'button', class: 'gift', 'aria-label': t('Päckchen auspacken, nur für {name}', { name: gift.forName }), 'aria-describedby': 'gift-hint' },
+    art, h('span', { class: 'gift-label' }, t('Päckchen auspacken')));
+  const all = h('div', { class: 'gift-stage' }, box, h('p', { class: 'hint', id: 'gift-hint' }, gift.hint));
+  box.addEventListener('click', (ev) => {
     markRevealed(key);
-    const show = () => {
-      clear(wrap);
-      add(wrap, h('div', { class: 'reveal-in' }, content));
-      more.hidden = false;
-      const name = wrap.querySelector('.reveal-name');
-      if (name) {
-        name.setAttribute('tabindex', '-1');
-        name.focus();
-      }
-    };
-    if (reducedMotion()) return show();
-    box.classList.add('gift-open');
-    box.disabled = true;
-    setTimeout(show, 700);
+    const rect = art.getBoundingClientRect();
+    // Tastatur: kein Tipppunkt, also von der Mitte aus
+    const point = ev.clientX || ev.clientY ? { x: ev.clientX - rect.left, y: ev.clientY - rect.top } : { x: rect.width / 2, y: rect.height / 2 };
+    clear(all);
+    add(all, open());
+    all.querySelector('.reveal-head').focus({ preventScroll: true });
+    unwrapAnimation(all, art, rect, point);
   });
-  add(wrap, h('div', { class: 'gift-stage' }, box), hint);
   return all;
 }
 

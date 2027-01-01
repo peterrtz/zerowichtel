@@ -1,5 +1,5 @@
 // Browser-Durchlauf 2.15: Personenseite je Phase (Reihenfolge, Seitenlänge), eigene Zeitleiste, ein Hauptknopf bei den
-// Wünschen, Rückmeldung am Knopf statt schwebender Meldung, eingeklappte Karten, Schneefall im Menü,
+// Wünschen, Rückmeldung am Knopf statt schwebender Meldung, eingeklappte Karten, ohne Musik,
 // „Nachricht an alle“ erst mit Teilnehmenden. axe, 320 px und 200 % Zoom in jeder Phase.
 import { deutsch, settle, openCards } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
@@ -262,22 +262,13 @@ try {
     expect(await anna.$eval('[data-nav="details"]', (d) => d.textContent.includes('Treffpunkt: 18 Uhr')), 'Einladungstext fehlt in den Details');
   });
 
-  await step('Schneefall über das Menü; auf der Startseite ausgeblendet; bei „Bewegung reduzieren“ nicht angeboten', async () => {
-    await anna.$eval('#menu-toggle', (b) => b.click());
-    expect(await anna.$eval('#snow-toggle', (b) => b.getBoundingClientRect().width > 0 && b.getAttribute('aria-pressed') === 'false'), 'Schalter fehlt');
-    await anna.$eval('#snow-toggle', (b) => b.click()); // nicht per Koordinate: Das Sprungmenü scrollt evtl. noch
-    expect(await anna.$('canvas.snow') !== null && await anna.$eval('#snow-toggle', (b) => b.getAttribute('aria-pressed')) === 'true', 'Schnee startet nicht');
-    await anna.$eval('#snow-toggle', (b) => b.click()); // nicht per Koordinate: Das Sprungmenü scrollt evtl. noch
-    expect(await anna.$('canvas.snow') === null, 'Schnee stoppt nicht');
-    await anna.$eval('#menu-toggle', (b) => b.click());
+  await step('Ohne Musikdatei des Betreibers: kein Schalter, keine Musikangaben', async () => {
     const calm = await newPage();
     await calm.goto(srv.base);
     await calm.waitForSelector('h1');
     await calm.click('#menu-toggle');
-    // Ohne Musikdatei des Betreibers: kein Schalter, keine Musikangaben
     expect(await calm.$eval('#music-toggle', (b) => b.getBoundingClientRect().width === 0), 'Musikschalter ohne Musikdatei');
     expect(await calm.$eval('.footer-legal', (e) => e.textContent) === 'EUPL-1.2', 'Fußzeile nennt Musik, obwohl es keine gibt');
-    expect(await calm.$eval('#snow-toggle', (b) => b.getBoundingClientRect().width === 0), 'Schalter auf der Startseite sichtbar');
     await calm.close();
   });
 
@@ -310,7 +301,7 @@ try {
     await waitCards(others.Cleo, 'Päckchen auspacken');
     await others.Cleo.waitForSelector('#section-nav .nav-item', { timeout: 5000 }).catch(() => problems.push('Ausgelost, während Cleo zusagte: Seite bricht ab, das Menü fehlt'));
     await anna.reload();
-    await waitCards(anna, 'Anonym nachfragen');
+    await waitCards(anna, 'Päckchen auspacken');
     const shown = () => anna.$eval('.card-reveal', (x) => x.innerText);
     const closed = await shown();
     expect(closed.includes('Päckchen auspacken') && !/nachfragen|Wünsche|Ideen-Würfel|Betragslimit/i.test(closed), `Neben dem geschlossenen Päckchen steht schon mehr: ${closed}`);
@@ -320,7 +311,7 @@ try {
     await check(anna, 'Paeckchen-zu');
     await anna.evaluate(() => document.querySelector('.gift').click());
     await anna.waitForSelector('.reveal-name');
-    expect(/nachfragen/i.test(await shown()) && await anna.evaluate(() => document.activeElement.classList.contains('reveal-name')), 'Nach dem Auspacken fehlen Nachfragen oder der Fokus steht nicht auf dem Namen');
+    expect(/nachfragen/i.test(await shown()) && await anna.evaluate(() => document.activeElement.classList.contains('reveal-head')), 'Nach dem Auspacken fehlen Nachfragen oder der Fokus steht nicht auf dem Namen');
     await anna.reload();
     await waitCards(anna, 'Anonym nachfragen');
     expect(/nachfragen/i.test(await shown()), 'Nach dem Neuladen ist die ausgepackte Karte wieder zu');
@@ -333,7 +324,7 @@ try {
     await check(anna, 'nach-der-Ziehung');
     // Ben hat noch keine Wünsche: sie bleiben oben offen
     await others.Ben.reload();
-    await waitCards(others.Ben, 'Anonym nachfragen');
+    await waitCards(others.Ben, 'Päckchen auspacken');
     const b = await cards(others.Ben);
     expect(b[0] === 'Dein Wichtel' && b[1] === 'Deine Wünsche', `Fehlende Wünsche nicht oben: ${b.join(' / ')}`);
   });

@@ -9,6 +9,9 @@ const SAFE_URL = /^(https:|mailto:|sms:|#|\/(?!\/))/i;
 // Blob-URLs nur aus der eigenen Herkunft (2.13: entschlüsselte Fotos, PDF-Download) – die erzeugt nur die App selbst
 const ownBlob = (v) => typeof location !== 'undefined' && String(v).startsWith(`blob:${location.origin}/`);
 
+/** Gerät bittet um weniger Bewegung. */
+export const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
   if (props && (typeof props !== 'object' || props instanceof Node || Array.isArray(props))) {
@@ -51,7 +54,7 @@ export function clear(el) {
 export function svg(tag, attrs = {}, ...children) {
   const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
-  for (const c of children.flat()) if (c) el.appendChild(c);
+  for (const c of children.flat(Infinity)) if (c) el.appendChild(c);
   return el;
 }
 
@@ -247,8 +250,23 @@ export function clearAlerts() {
   if (alertRoot) alertRoot.replaceChildren();
 }
 
+const NOTICE_ICON = {
+  ok: 'M7 12.3l3.4 3.4L17 9',
+  warn: 'M12 6.5v7M12 17.3v.1',
+  error: 'M12 6.5v7M12 17.3v.1',
+};
+
+/** Hinweisfläche: Farbe der Fläche, Symbol und Wort sagen dasselbe; der Text bleibt in Textfarbe (2.17). */
+export function noticeBox(kind, content, props = {}) {
+  const d = NOTICE_ICON[kind];
+  return h('div', { class: `notice notice-${kind}`, ...props },
+    d ? svg('svg', { class: 'notice-icon', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' },
+      svg('circle', { cx: 12, cy: 12, r: 11, fill: 'currentColor' }), svg('path', { class: 'notice-sign', d })) : null,
+    h('div', { class: 'notice-body' }, content));
+}
+
 export function errorBox(err) {
-  return h('div', { class: 'notice notice-error', role: 'alert' }, err?.message || String(err));
+  return noticeBox('error', err?.message || String(err), { role: 'alert' });
 }
 
 /** Button, der während einer asynchronen Aktion gesperrt ist; Rückmeldung und Fehler erscheinen direkt darunter. */

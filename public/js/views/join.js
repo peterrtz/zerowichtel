@@ -7,6 +7,7 @@ import { x25519Supported } from '../lib/crypto.js';
 import { saveLink, listLinks } from '../lib/store.js';
 import { t, tn } from '../lib/i18n.js';
 import { page, card, mount, setTitle, loading, notice, roundHeader, factList, md } from './common.js';
+import { heroStrip } from './gift.js';
 import { rulesView } from './rules-editor.js';
 
 export async function renderJoin(root, jctx, { onJoined }) {
@@ -60,6 +61,7 @@ export async function renderJoin(root, jctx, { onJoined }) {
     : card(t('Mitmachen'), form);
 
   const page_ = page(
+    heroStrip(),
     roundHeader(round, meta),
     h('p', { class: 'lead' }, t('Du bist eingeladen, dich selbst einzutragen.')),
     meta.greeting ? card(null, md(meta.greeting)) : null,

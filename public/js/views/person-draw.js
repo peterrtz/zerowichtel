@@ -8,7 +8,8 @@ import { formatDate, formatShort, formatDateTime, nowSec, relative, euro, toDate
 import { t, tn } from '../lib/i18n.js';
 import { card, chip, md, notice, whenSeen } from './common.js';
 import { navTarget, setNavBadge } from './section-nav.js';
-import { revealBox, isRevealed, ideaDice } from './extras.js';
+import { revealBox, isRevealed, ideaDice, giftFacts } from './extras.js';
+import { paperCode } from '../lib/pattern.js';
 
 // ---------- Anzeige einer Wunschliste
 
@@ -518,7 +519,7 @@ function teamChoiceCard({ pctx, data, reload }) {
 /** Nach der Auslosung: Team beschenkt Team. */
 async function teamDrawnView({ round, meta, name, drawn, reload, out, giftBox }) {
   const { giving, receiving, myTeam, receiverTeam } = drawn;
-  const [giveBox, recvBox] = await Promise.all([M.loadMailbox(giving, 'g'), M.loadMailbox(receiving, 'r')]);
+  const [giveBox, recvBox, paper] = await Promise.all([M.loadMailbox(giving, 'g'), M.loadMailbox(receiving, 'r'), paperCode(receiving.m)]); // ein Papier für das ganze Team
   const now = nowSec();
   const openUntil = recvBox.openUntil ?? round.eventDate;
   const canWrite = now < openUntil;
@@ -528,12 +529,16 @@ async function teamDrawnView({ round, meta, name, drawn, reload, out, giftBox })
   const post = postState(giving, giveBox, recvBox);
 
   const revealCard = h('section', { class: 'card card-reveal' },
-    revealBox(giftKey, [
-      h('p', { class: 'reveal-kicker' }, t('Euer Team beschenkt')),
-      h('h2', { class: 'reveal-name' }, receiverTeam.name),
-    ], [
+    revealBox(giftKey, {
+      code: paper,
+      forName: teamLabel,
+      hint: t('Es wurde ausgelost! Im Päckchen steht, welches Team ihr beschenkt.'),
+      kicker: t('Euer Team beschenkt'),
+      name: receiverTeam.name,
+      facts: giftFacts(round, meta),
+    }, [
       h('p', { class: 'team-members' }, t('Mitglieder: {names}', { names: receiverTeam.members.join(', ') })),
-      h('p', { class: 'hint' }, t('Ihr seid {team}: {names}. Betragslimit: {budget} · Bescherung: {date}', { team: teamLabel, names: myTeam.members.join(', '), budget: euro(meta.budget), date: formatDate(round.eventDate) })),
+      h('p', { class: 'hint' }, t('Ihr seid {team}: {names}.', { team: teamLabel, names: myTeam.members.join(', ') })),
       h('h3', null, t('Team-Wunschzettel')),
       wishView(giveBox.wish, { team: true }),
       giftBox,
@@ -607,9 +612,10 @@ function postCard(post, title, team, ...children) {
  * Baut die Karten rund um Wünsche und Ziehung; die Reihenfolge bestimmt die Personenseite je nach Phase (2.15).
  * cards: team (Teamwahl), wishes (eigene Wünsche), giving (wen ich beschenke), post (Wichtelpost).
  * facts: für die eigene Zeitleiste und die Reihenfolge.
+ * paper: Muster des eigenen Geschenkpapiers (lib/pattern.js).
  * giftBox: Haken „Geschenk besorgt“, steht bei den Wünschen der beschenkten Person (2.16).
  */
-export async function personDrawSection({ pctx, data, reload, giftBox = null }) {
+export async function personDrawSection({ pctx, data, reload, giftBox = null, paper = null }) {
   const { round, meta, me, name } = data;
   const out = (cards = {}, post = null, facts = {}) => ({ cards, post, facts });
   if (round.mode !== 'wichteln') return out();
@@ -655,11 +661,14 @@ export async function personDrawSection({ pctx, data, reload, giftBox = null }) 
   const post = postState(giving, giveBox, recvBox);
 
   const revealCard = h('section', { class: 'card card-reveal' },
-    revealBox(giftKey, [
-      h('p', { class: 'reveal-kicker' }, t('Du beschenkst')),
-      h('h2', { class: 'reveal-name' }, otherName),
-    ], [
-      h('p', { class: 'hint' }, t('Betragslimit: {budget} · Bescherung: {date}', { budget: euro(meta.budget), date: formatDate(round.eventDate) })),
+    revealBox(giftKey, {
+      code: paper,
+      forName: name,
+      hint: t('Es wurde ausgelost! Im Päckchen steht, wen du beschenkst.'),
+      kicker: t('Du beschenkst'),
+      name: otherName,
+      facts: giftFacts(round, meta),
+    }, [
       h('h3', null, t('Wünsche')),
       wishView(giveBox.wish, { frozenAt: now < round.wishDeadline ? giveBox.wishFrozenAt : null }),
       giftBox,

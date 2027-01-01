@@ -20,7 +20,6 @@ import { initMusic } from './lib/music.js';
 import { initMenu, closeMenu } from './views/section-nav.js';
 import { initCryptoInfo } from './views/crypto-info.js';
 import { initFooterDonation, initFooterSource } from './lib/donation.js';
-import { withdrawSnow, initSnow } from './lib/snow.js';
 import { t, lang, setLang, applyStatic } from './lib/i18n.js';
 
 const root = document.getElementById('app');
@@ -29,7 +28,6 @@ async function route() {
   markNavigation();
   clearAlerts();
   closeMenu();
-  withdrawSnow();
   const hash = location.hash;
   const link = parseFragment(hash);
   try {
@@ -63,10 +61,11 @@ async function route() {
 }
 
 window.addEventListener('hashchange', route);
+// Schneefall gibt es seit 2.17 nicht mehr: gemerkte Wahl aufräumen
+try { localStorage.removeItem('zw.snow'); } catch { /* privater Modus */ }
 applyStatic();
 initMenu();
 initMusic();
-initSnow();
 initCryptoInfo();
 initFooterDonation();
 initFooterSource();

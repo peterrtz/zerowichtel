@@ -172,7 +172,7 @@ try {
     for (const p of Object.values(people)) await p.reload();
     const ada = people.Adelheid;
     await waitText(ada, 'Päckchen auspacken');
-    await clickText(ada, 'Päckchen auspacken');
+    await ada.click('.gift');
     await waitText(ada, 'Euer Team beschenkt');
     target = await ada.$eval('.reveal-name', (e) => e.textContent);
     if (!['IT', 'Pflege'].includes(target)) problems.push(`Einkauf beschenkt „${target}“`);
@@ -209,7 +209,7 @@ try {
     let giver = null;
     for (const name of ['Cem', 'Eva']) {
       const p = people[name];
-      await clickText(p, 'Päckchen auspacken');
+      await p.click('.gift');
       await waitText(p, 'Euer Team beschenkt');
       if ((await p.$eval('.reveal-name', (e) => e.textContent)) === 'Einkauf') giver = p;
     }

@@ -3,6 +3,7 @@ import { listLinks, removeLink, storageAvailable } from '../lib/store.js';
 import { formatShort } from '../lib/dates.js';
 import { page, card, mount, setTitle, notice } from './common.js';
 import { t } from '../lib/i18n.js';
+import { heroStrip } from './gift.js';
 import { donationCard, loadInfo } from '../lib/donation.js';
 
 // So lange wartet die Startseite höchstens auf die Auskunft, ob ein Code nötig ist (Platz ist schon reserviert)
@@ -75,13 +76,14 @@ export function renderHome(root) {
   const support = donationCard(card);
 
   // Wer schon Runden auf dem Gerät hat, will zu ihnen: Sie stehen direkt unter der Überschrift
-  const title = h('h1', null, t('Wichteln ohne Konto.'), h('br'), h('span', { class: 'accent' }, t('Und ohne Datenspur.')));
+  const title = h('h1', null, t('Wichteln ohne Konto.'), ' ', t('Und ohne Datenspur.'));
   const intro = [
     h('p', { class: 'lead' }, t('ZeroWichtel lost aus, wer wen beschenkt – Ende-zu-Ende-verschlüsselt. Der Server kann weder Namen noch Wünsche noch die Zuordnung lesen. Spätestens 14 Tage nach dem Wichteldatum ist alles gelöscht.')),
     heroActions(),
   ];
 
   mount(root, page(
+    heroStrip(),
     h('section', { class: 'hero' }, title, links.length ? null : intro),
     !storageAvailable() ? notice(t('Dieser Browser speichert keine Daten (z. B. privater Modus). Sichere deine Links unbedingt selbst.'), 'warn') : null,
     links.length ? [card(t('Meine Runden auf diesem Gerät'), list), h('div', { class: 'hero-more' }, intro)] : null,

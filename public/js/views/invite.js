@@ -4,6 +4,8 @@ import { x25519Supported } from '../lib/crypto.js';
 import { saveLink, listLinks } from '../lib/store.js';
 import { t } from '../lib/i18n.js';
 import { page, card, mount, setTitle, loading, notice, roundHeader, factList, md } from './common.js';
+import { formatDate, euro } from '../lib/dates.js';
+import { parcel } from './gift.js';
 import { rulesView } from './rules-editor.js';
 
 export async function renderInvite(root, ictx, { onClaimed }) {
@@ -56,9 +58,13 @@ export async function renderInvite(root, ictx, { onClaimed }) {
   mount(root, page(
     roundHeader(round, meta),
     h('p', { class: 'lead' }, t('Hallo {name}! Du bist eingeladen.', { name })),
+    // Noch unbedruckt: Das Muster entsteht erst mit dem Schlüssel, beim Annehmen (2.17)
+    round.mode === 'wichteln' && round.status === 'offen'
+      ? h('div', { class: 'paper-intro' }, parcel(null, name), h('p', null, meta.budget === null || meta.budget === undefined
+        ? t('Bescherung am {date}.', { date: formatDate(round.eventDate) })
+        : t('Bescherung am {date}, jedes Geschenk bis {budget}.', { date: formatDate(round.eventDate), budget: euro(meta.budget) })))
+      : null,
     meta.greeting ? card(null, md(meta.greeting)) : null,
-    card(null, factList(round, meta)),
-    round.mode === 'schrott' ? card(t('Spielregeln'), rulesView(meta.rules)) : null,
     round.status !== 'offen'
       ? notice(t('Diese Runde nimmt keine neuen Zusagen mehr an.'), 'warn')
       : card(t('Mitmachen'),
@@ -66,5 +72,7 @@ export async function renderInvite(root, ictx, { onClaimed }) {
         supported ? accept : notice(t('Dein Browser ist zu alt für die Verschlüsselung (X25519). Bitte aktualisiere ihn oder nutze einen aktuellen Browser.'), 'error'),
         h('p', { class: 'hint' }, t('Diese Einladung gilt nur für dich und lässt sich genau einmal annehmen.')),
       ),
+    card(t('Details zur Runde'), factList(round, meta)),
+    round.mode === 'schrott' ? card(t('Spielregeln'), rulesView(meta.rules)) : null,
   ));
 }

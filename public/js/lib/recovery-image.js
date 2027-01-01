@@ -7,6 +7,7 @@
 
 import qrcode from '../vendor/qrcode.mjs';
 import { t } from './i18n.js';
+import { NEUTRAL, TILE, paperCells } from './pattern.js';
 
 const KEY = 'zw-recovery';
 
@@ -102,14 +103,45 @@ function wrap(ctx, text, maxWidth) {
   return lines;
 }
 
-/** PNG mit QR-Code, Code und Hinweisen; Ergebnis als Blob. */
-export async function recoveryPng({ title, name, code, link }) {
+const STRIP = 132; // Höhe des Papierstreifens
+
+/** Streifen Geschenkpapier mit Band oben im Bild. */
+function paintPaper(ctx, paper, W) {
+  const scale = 1.5;
+  const size = TILE * scale;
+  const cols = 2 * Math.ceil(W / size / 2);
+  const rows = 4;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, W, STRIP);
+  ctx.clip();
+  ctx.fillStyle = '#26327d';
+  ctx.fillRect(0, 0, W, STRIP);
+  ctx.strokeStyle = '#9488b3';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  for (const c of paperCells(paper, cols, rows)) {
+    ctx.save();
+    ctx.translate((W - cols * size) / 2 + c.x * size, (STRIP - rows * size) / 2 + c.y * size);
+    ctx.scale(scale, scale);
+    ctx.translate(c.flipX ? TILE : 0, c.flipY ? TILE : 0);
+    ctx.scale(c.flipX ? -1 : 1, c.flipY ? -1 : 1);
+    ctx.stroke(new Path2D(c.d));
+    ctx.restore();
+  }
+  ctx.fillStyle = '#f5c9bf';
+  ctx.fillRect(0, STRIP / 2 - 15, W, 30);
+  ctx.restore();
+}
+
+/** PNG mit QR-Code, Code und Hinweisen, oben das eigene Geschenkpapier; Ergebnis als Blob. */
+export async function recoveryPng({ title, name, code, link, paper = NEUTRAL }) {
   const W = 900;
   const pad = 56;
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
-  const sans = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-  const mono = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+  const sans = '"Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  await Promise.all(['400 26px', '700 34px'].map((f) => document.fonts?.load(`${f} ${sans}`))).catch(() => {});
 
   const qr = qrcode(0, 'M');
   qr.addData(link);
@@ -127,16 +159,15 @@ export async function recoveryPng({ title, name, code, link }) {
   const plain = String(code).replace(/[\s-]/g, '').toUpperCase();
   const groups = plain.match(/.{1,4}/g) ?? [plain];
   const codeLines = [groups.slice(0, 4).join('-'), groups.slice(4).join('-')].filter(Boolean);
-  const H = pad + 50 + 46 + (name ? 40 : 0) + 30 + qrSize + 30 + codeLines.length * 52 + 30 + hints.flat().length * 36 + hints.length * 14 + pad;
+  const H = STRIP + pad + 50 + 46 + (name ? 40 : 0) + 30 + qrSize + 30 + codeLines.length * 52 + 30 + hints.flat().length * 36 + hints.length * 14 + pad;
 
   canvas.width = W;
   canvas.height = H;
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#1f3d2b';
-  ctx.fillRect(0, 0, W, 12);
-  let y = pad + 30;
-  ctx.fillStyle = '#1a1a1a';
+  paintPaper(ctx, paper, W);
+  let y = STRIP + pad + 30;
+  ctx.fillStyle = '#151935';
   ctx.textBaseline = 'alphabetic';
   ctx.font = `bold 34px ${sans}`;
   ctx.fillText(t('ZeroWichtel – Wiederherstellungscode'), pad, y);
@@ -156,9 +187,9 @@ export async function recoveryPng({ title, name, code, link }) {
   ctx.fillStyle = '#000000';
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect(qx + (c + 4) * cell, y + (r + 4) * cell, cell, cell);
   y += qrSize + 50;
-  ctx.font = `bold 40px ${mono}`;
+  ctx.font = `bold 40px ${sans}`;
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#1a1a1a';
+  ctx.fillStyle = '#151935';
   for (const l of codeLines) {
     ctx.fillText(l, W / 2, y);
     y += 52;
@@ -166,7 +197,7 @@ export async function recoveryPng({ title, name, code, link }) {
   ctx.textAlign = 'left';
   y += 8;
   ctx.font = `26px ${sans}`;
-  ctx.fillStyle = '#333333';
+  ctx.fillStyle = '#4d5377';
   for (const block of hints) {
     for (const l of block) {
       ctx.fillText(l, pad, y);

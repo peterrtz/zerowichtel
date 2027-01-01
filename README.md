@@ -7,7 +7,7 @@ Wichteln und Schrottwichteln ohne Konto – als PWA, Ende-zu-Ende-verschlüsselt
 - Die Ziehung läuft im Browser der Organisator:in; jede Zuordnung wird sofort für die jeweilige Person versiegelt.
 - Jede Runde wird spätestens 14 Tage nach dem Wichteldatum endgültig gelöscht.
 
-Version 2.16.0 · Lizenz: [EUPL-1.2](LICENSE)
+Version 2.17.0 · Lizenz: [EUPL-1.2](LICENSE)
 
 Weitere Dokumente: [Installation (Docker + Caddy)](docs/INSTALL-DOCKER-CADDY.md) · [Ohne Docker](docs/INSTALL-OHNE-DOCKER.md) · [Server-Aufbau und API](docs/SERVER.md) · [Sicherheit](docs/SECURITY.md) · [Verarbeitungsverzeichnis und TOM (Entwurf)](docs/DATENSCHUTZ-VVT.md) · [Änderungen](CHANGELOG.md)
 
@@ -25,6 +25,7 @@ Weitere Dokumente: [Installation (Docker + Caddy)](docs/INSTALL-DOCKER-CADDY.md)
 | 2.0 | Server in Node.js (ohne npm-Pakete), gleiche API, Datenübernahme in beide Richtungen geprüft | fertig |
 | 2.3 | Gruppenlink (optional), Checkliste, „Was jetzt?“, Zeitleiste, Einladungskarten, Steckbrief, Tracking-Bereinigung, Päckchen, Rätselhinweise, Raten/Auflösen/Danke, Countdown/Schnee, Ideen-Würfel, Probelauf, englische Oberfläche | fertig |
 | 2.5 | Team-Wichteln: Teams beschenken Teams, Teamwahl durch Teilnehmende, gemeinsamer Team-Wunschzettel; Update- und Rückweg-Test gegen 2.4.0-Daten; Sicherheitsreview R2 | fertig |
+| 2.17.0 | Neues Aussehen: Geschenkpapier aus dem eigenen Schlüssel, Auspacken vom Tipppunkt aus, Nachtblau und Rosa statt Rot und Grün, eigene Schrift ohne Datenspur, neues Logo; Schneefall entfällt | fertig |
 | 2.16.0 | Ein nächster Schritt statt langer Listen: Päckchen ohne Scrollen sichtbar, Zusage weiter oben, Verwaltung nach Phase geordnet, Menü in der Kopfzeile, „Ziehung ausprobieren“ vorn auf der Startseite, wenn ein Code nötig ist; kräftigere Feldrahmen | fertig |
 | 2.15.1 | Kleine Korrekturen an Aufbau und Abständen: Päckchen steht bis zum Auspacken allein, ein Hauptknopf in der Wichtelpost, Checkliste und Knöpfe auf schmalen Geräten | fertig |
 | 2.15.0 | Datenschutz: Länge der Chiffretexte verrät weder Namen noch Zuordnung (feste Größen); Ziehung mit großen Teams; persönliche Seite nach Phasen mit eigener Zeitleiste, ein Hauptknopf bei den Wünschen, Rückmeldung direkt am Knopf; Tests und Release-Entwurf über GitHub Actions | fertig |
@@ -198,10 +199,11 @@ ZW_PHP_ROOT=/tmp/zw-php node tests/api/migration.mjs
 
 ```text
 public/                    die PWA
-  index.html, css/app.css, manifest.webmanifest, sw.js, icons/
+  index.html, css/app.css, manifest.webmanifest, sw.js, icons/, fonts/
   js/app.js                Router (alles im URL-Fragment)
   js/lib/crypto.js         WebCrypto: AES-GCM, HKDF, X25519-Versiegelung, Wiederherstellungscode
   js/lib/padding.js        feste Größen je Feldart vor dem Verschlüsseln
+  js/lib/pattern.js        Geschenkpapier aus dem persönlichen Schlüssel (Ableitung nicht mehr ändern)
   js/lib/draw.js           Ziehungsalgorithmus
   js/lib/rules.js          Schrottwichteln: Aktionen, Vorlagen, Validierung, Würfel
   js/lib/model.js          Fachlogik: verschlüsselt alles, bevor es den Server erreicht
@@ -225,6 +227,8 @@ ZeroWichtel steht unter der [EUPL-1.2](LICENSE). Ausgenommen sind:
 | Bestandteil | Herkunft | Lizenz |
 | --- | --- | --- |
 | `public/js/vendor/qrcode.mjs` | qrcode-generator 2.0.4, Kazuhiko Arase | MIT |
+| `public/js/vendor/jsqr.mjs` | jsQR 1.4.0, Cosmo Wolfe | Apache-2.0 |
+| `public/fonts/atkinson-hyperlegible-next.woff2` | [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), auf lateinische Zeichen und die Stärken 400–800 gekürzt | SIL OFL 1.1 (`public/fonts/OFL.txt`) |
 
 Die App zeigt diese Angaben unter `#lizenzen` (Link „Lizenzen“ im Fußbereich).
 

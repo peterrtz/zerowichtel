@@ -3,7 +3,7 @@
 
 import { h, add, clear, field } from '../lib/dom.js';
 import { ACTIONS, END_LABEL, actionFor, durationLabel, normalizeRules, rollDice, defaultRules, fromPreset, phaseName } from '../lib/rules.js';
-import { page, card, mount, setTitle } from './common.js';
+import { page, card, mount, setTitle, notice } from './common.js';
 import { rulesEditor, rulesView } from './rules-editor.js';
 import { t } from '../lib/i18n.js';
 
@@ -212,7 +212,7 @@ export function openGame({ rules, title, packages = 0, storageKey }) {
     if (p.minutes !== null) {
       add(status,
         h('p', { class: ['timer', st.timeUp && 'timer-up'], role: 'timer', 'aria-label': t('Restzeit') }, st.timeUp ? '00:00' : fmtTime(remainingNow())),
-        st.timeUp ? h('p', { class: 'notice notice-warn' }, t('Zeit ist um!')) : h('p', { class: 'hint' }, durationLabel(p)),
+        st.timeUp ? notice(t('Zeit ist um!'), 'warn') : h('p', { class: 'hint' }, durationLabel(p)),
         h('div', { class: 'game-controls' },
           st.timeUp ? null : h('button', { type: 'button', class: ['btn', 'btn-large', !st.running && 'btn-primary'], on: { click: startPause } },
             st.running ? t('Pause') : (st.remaining < p.minutes * 60000 ? t('Weiter') : t('Zeit starten'))),
@@ -224,7 +224,7 @@ export function openGame({ rules, title, packages = 0, storageKey }) {
       add(status,
         h('p', { class: 'hint' }, t('Diese Phase läuft, bis die Mitte leer ist.')),
         h('div', { class: 'center-counter' }, minus, h('p', null, h('span', { class: 'center-count' }, String(st.center)), h('span', null, ' ', t('Päckchen in der Mitte'))), plus),
-        st.center === 0 ? h('p', { class: 'notice notice-ok' }, t('Die Mitte ist leer.')) : null,
+        st.center === 0 ? notice(t('Die Mitte ist leer.'), 'ok') : null,
         h('div', { class: 'game-controls' },
           h('button', { type: 'button', class: ['btn', 'btn-large', st.center === 0 && 'btn-primary'], on: { click: nextPhase } },
             st.phase + 1 >= r.phases.length ? t('Spiel beenden') : t('Nächste Phase'))));
@@ -302,7 +302,7 @@ export function renderDiceOnly(root) {
             try {
               openGame({ rules: editor.get(), title: t('Schrottwichteln'), packages: Math.max(0, Number(pk.value) || 0), storageKey: 'frei' });
             } catch (e) {
-              err.appendChild(h('div', { class: 'notice notice-error' }, e.message));
+              err.appendChild(notice(e.message, 'error'));
             }
           },
         },

@@ -138,7 +138,7 @@ try {
     const [pa] = people;
     await pa.reload(); await pa.waitForSelector('.gift'); await axe(pa, 'Päckchen');
     await pa.click('.gift'); await pa.waitForSelector('.reveal-name');
-    const focused = await pa.evaluate(() => document.activeElement?.classList.contains('reveal-name'));
+    const focused = await pa.evaluate(() => document.activeElement?.classList.contains('reveal-head'));
     if (!focused) problems.push('Nach dem Auspacken steht der Fokus nicht auf dem Namen');
     await pa.evaluate(() => [...document.querySelectorAll('summary')].filter((x) => /Rätselhinweise|Ideen-Würfel|Steckbrief/.test(x.textContent)).forEach((x) => x.click()));
     // Einblenden (.reveal-in, 0,5 s) abwarten: Halb durchsichtige Schrift meldet axe sonst unter Last als Kontrastfehler

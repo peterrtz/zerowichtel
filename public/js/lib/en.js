@@ -133,7 +133,6 @@ export const EN = {
   "Betragslimit bitte als ganze Zahl von 0 bis {max} €.": "Please enter the spending limit as a whole number from 0 to {max} €.",
   "Betragslimit in €": "Spending limit in €",
   "Betragslimit: {budget}": "Spending limit: {budget}",
-  "Betragslimit: {budget} · Bescherung: {date}": "Spending limit: {budget} · Gift exchange: {date}",
   "Bis dahin sagen alle zu oder ab.": "Everyone says yes or no by then.",
   "Bis heute 23:59 Uhr kannst du deine Wünsche ändern.": "You can change your wishes until 23:59 today.",
   "Bis heute 23:59 Uhr können alle ihre Wünsche ändern. Bis dahin ist auch eine Neuziehung möglich.": "Everyone can change their wishes until 23:59 today. A redraw is also possible until then.",
@@ -565,9 +564,7 @@ export const EN = {
   "Sag zu oder ab – bis {date}.": "Say yes or no – by {date}.",
   "Sammel-Erinnerung teilen": "Share a group reminder",
   "Schließen": "Close",
-  "Schneefall": "Snowfall",
   "Schon nachgesehen: {n} von {total}": "Already looked: {n} of {total}",
-  "Schriften: Systemschriften des Geräts; es werden keine Schriften nachgeladen.": "Fonts: the device’s system fonts; no fonts are downloaded.",
   "Schrottwichteln": "White Elephant",
   "Schrottwichteln ohne Runde": "White Elephant without a round",
   "Schuhgröße": "Shoe size",
@@ -887,7 +884,6 @@ export const EN = {
   "Team {name}": "Team {name}",
   "Euer Team beschenkt": "Your team gives to",
   "Mitglieder: {names}": "Members: {names}",
-  "Ihr seid {team}: {names}. Betragslimit: {budget} · Bescherung: {date}": "You are {team}: {names}. Budget: {budget} · Gift exchange: {date}",
   "Team-Wunschzettel": "Team wish list",
   "Das andere Team sieht nur „Euer Wichtel-Team“, nie euren Teamnamen. Alle in eurem Team sehen diese Nachrichten.": "The other team only sees “Your Secret Santa team”, never your team name. Everyone in your team sees these messages.",
   "Euer Team-Wunschzettel": "Your team wish list",
@@ -1427,6 +1423,19 @@ export const EN = {
   "{n} offene Rückfragen": "{n} open questions",
   "Ziehung ausprobieren": "Try the draw",
   "Mit Code eine Runde anlegen": "Create a round with a code",
+
+  // 2.17 Geschenkpapier
+  "Schrift:": "Font:",
+  "des Braille Institute, SIL Open Font License 1.1 (fonts/OFL.txt); auf lateinische Zeichen gekürzt und von diesem Server geladen.": "by the Braille Institute, SIL Open Font License 1.1 (fonts/OFL.txt); reduced to Latin characters and loaded from this server.",
+  "Bescherung am {date}.": "Gifts are opened on {date}.",
+  "Bescherung am {date}, jedes Geschenk bis {budget}.": "Gifts are opened on {date}, each gift up to {budget}.",
+  "Nur für": "Only for",
+  "Päckchen auspacken, nur für {name}": "Unwrap the parcel, only for {name}",
+  "Es wurde ausgelost! Im Päckchen steht, welches Team ihr beschenkt.": "Names have been drawn! Inside the parcel is the team you are giving to.",
+  "Ihr seid {team}: {names}.": "You are {team}: {names}.",
+  "bis {budget}, Bescherung am {date}": "up to {budget}, gifts are opened on {date}",
+  "Das ist dein Geschenkpapier.": "This is your wrapping paper.",
+  "Es ist aus deinem Schlüssel gemacht und gehört nur dir.": "It is made from your key and belongs only to you.",
 };
 
 /** Server-Meldungen mit eingesetzten Werten (Zahlen, Feldnamen). */

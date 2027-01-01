@@ -8,6 +8,7 @@ import { analogPrecheck, analogChoices, analogLimit, manualExclusions, mergeExcl
 import { formatDate, nowSec } from '../lib/dates.js';
 import { seenReminder } from './admin-steps.js';
 import { card, chip, notice } from './common.js';
+import { parcels } from './gift.js';
 import { t, tn } from '../lib/i18n.js';
 
 const newGroupId = () => Math.random().toString(36).slice(2, 10);
@@ -443,6 +444,7 @@ export async function adminDrawSection({ ctx, data, reload, ready = true }) {
   // Bereits gezogen
   const canRedraw = nowSec() < round.wishDeadline;
   return { main: card(t('Ausgelost'),
+    parcels(participants.filter((p) => p.inDraw).length),
     h('p', null, data.teams !== null
       ? t('Die Ziehung ist am {date} erfolgt. Jedes Team sieht jetzt, welches Team es beschenkt – du auch, wenn du mitwichtelst. Wer wen beschenkt, weißt nicht einmal du.', { date: formatDate(round.drawnAt) })
       : t('Die Ziehung ist am {date} erfolgt. Alle Zusagenden sehen jetzt, wen sie beschenken – du auch, wenn du mitwichtelst. Wer wen beschenkt, weißt nicht einmal du.', { date: formatDate(round.drawnAt) })),

@@ -1,5 +1,18 @@
 # Änderungen
 
+## 2.17.0 – 2027-01-01
+
+Ein eigenes Gesicht. Kein neues Datenbankschema, keine Änderung an Verschlüsselung oder Datenübertragung.
+
+- **Dein Geschenkpapier:** Jedes Päckchen ist in ein Muster eingepackt, das dein Browser aus deinem persönlichen Schlüssel berechnet. Es ist bei jeder Person anders, bleibt nach einer Wiederherstellung gleich und wird weder übertragen noch gespeichert. Auf den Schlüssel lässt sich daraus nicht schließen. Die Einladung zeigt ein unbedrucktes Päckchen; beim Annehmen bekommt es sein Muster. Teams haben ein gemeinsames Papier.
+- **Auspacken:** Das ganze Päckchen ist ein Knopf. Die Kacheln klappen dort weg, wo du tippst, in höchstens 0,7 Sekunden; bei „Bewegung reduzieren“ geht es sofort. Darunter steht der Name so groß, wie er passt, ohne ein Wort zu trennen.
+- **Neue Farben:** Nachtblau, Rosa und ein weinrotes Siegel statt Rot, Grün und Gold, mit eigenen Farben für das dunkle Design. Erledigt, Warnung und Fehler unterscheiden sich durch Fläche, Symbol und Wort.
+- **Eigene Schrift:** Atkinson Hyperlegible Next (SIL Open Font License 1.1) in vier Größen, dazu der Name im Päckchen. Sie kommt als eine Datei (31 KB) vom eigenen Server und wird immer gleich geladen, damit ein Name wie „Łukasz“ keine zusätzliche Anfrage auslöst.
+- **Startseite, Symbole, Vorschau:** neues Logo und App-Symbol, Papierstreifen auf der Startseite und ein Vorschaubild für geteilte Links, das für alle gleich ist und nichts Persönliches enthält.
+- **Gespeicherter Zugang:** Das Bild mit dem Wiederherstellungscode trägt oben dein Geschenkpapier.
+- **Entfallen:** der Schneefall.
+- **Hochkontrast:** Päckchen ohne Muster, mit klaren Kanten in den Farben des Systems.
+
 ## 2.16.0 – 2027-01-01
 
 Das Wichtigste steht jetzt oben. Kein neues Datenbankschema, keine Änderung an Verschlüsselung oder Datenverarbeitung.

@@ -1,5 +1,5 @@
 // Browser-Durchlauf 2.16: Menü in der Kopfzeile statt schwebendem Sprungmenü und Einzelsymbolen. Öffnen und Schließen,
-// Tastatur, Sprünge, Zahl für Neues, Ansicht (Design, Schnee, Sprache), Erklärungs-Dialog; Kopfzeile verdeckt nichts
+// Tastatur, Sprünge, Zahl für Neues, Ansicht (Design, Musik, Sprache), Erklärungs-Dialog; Kopfzeile verdeckt nichts
 // Fokussiertes (WCAG 2.4.11), nichts anderes schwebt; axe offen und geschlossen in hell und dunkel, 320 px, Zoom, Kontrastmodus.
 //   CHROME_PATH=… SHOTS=… node tests/browser/walkthrough-37.mjs
 import { deutsch, settle } from './lang.mjs';
@@ -17,7 +17,7 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const FIX = join(dirname(fileURLToPath(import.meta.url)), 'fixtures');
 
-const srv = await startServer();
+const srv = await startServer({ music: true });
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--disable-gpu', ...(process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split('|') : [])] });
 const problems = [];
 let axeChecks = 0;
@@ -91,7 +91,7 @@ async function axe(page, name) {
 /** Außer der Kopfzeile darf nichts fest über dem Inhalt stehen. */
 const floating = (page) => page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => {
   const p = getComputedStyle(e).position;
-  return (p === 'fixed' || p === 'sticky') && e.getBoundingClientRect().height > 0 && !e.matches('#topbar, canvas.snow');
+  return (p === 'fixed' || p === 'sticky') && e.getBoundingClientRect().height > 0 && !e.matches('#topbar');
 }).map((e) => e.id || e.className));
 
 /** Mit Tab durch die ganze Seite: Kein fokussiertes Element liegt unter der Kopfzeile. Gibt die Zahl der Stationen zurück. */
@@ -143,8 +143,7 @@ try {
     expect(bar.selects === 1 && bar.footer === 0, `Design doppelt oder noch in der Fußzeile: ${JSON.stringify(bar)}`);
     await openMenu(guest);
     expect(await guest.$('#section-nav') === null, 'Sprungziele auf der Startseite');
-    expect(await guest.$eval('#snow-toggle', (b) => b.getBoundingClientRect().width === 0), 'Schneefall auf der Startseite angeboten');
-    expect(await guest.$eval('#music-toggle', (b) => b.getBoundingClientRect().width === 0), 'Musik ohne Musikdatei angeboten');
+    expect(await guest.$eval('#music-toggle', (b) => b.getBoundingClientRect().width > 0), 'Musikschalter fehlt im Menü');
     await axe(guest, 'Startseite');
   });
 
@@ -179,7 +178,7 @@ try {
   await step('Ansicht: Design wirkt sofort und bleibt; Sprache wechselt; Erklärung öffnet und gibt den Fokus zurück', async () => {
     await openMenu(guest);
     await guest.select('#theme-select', 'dark');
-    expect(await guest.evaluate(() => getComputedStyle(document.getElementById('topbar')).backgroundColor) === 'rgb(17, 22, 18)', 'Dunkel wirkt nicht');
+    expect(await guest.evaluate(() => getComputedStyle(document.getElementById('topbar')).backgroundColor) === 'rgb(16, 19, 42)', 'Dunkel wirkt nicht');
     expect((await menu(guest)).open, 'Menü schließt beim Design');
     await guest.reload();
     expect(await guest.$eval('#theme-select', (s) => s.value) === 'dark', 'Design nach Neuladen vergessen');
@@ -278,21 +277,20 @@ try {
     expect(await active(a) === 'H1', '„Nach oben“: Fokus nicht auf der Überschrift');
   });
 
-  await step('Schneefall als Schalter im Menü', async () => {
+  const pressed = (p, on) => p.waitForFunction((x) => document.getElementById('music-toggle').getAttribute('aria-pressed') === x, { polling: 50, timeout: 5000 }, String(on)).then(() => true, () => false);
+  await step('Musik als Schalter im Menü', async () => {
     const a = people.Anna;
     await openMenu(a);
-    await a.click('#snow-toggle');
-    expect(await a.$('canvas.snow') !== null && await a.$eval('#snow-toggle', (b) => b.getAttribute('aria-pressed')) === 'true', 'Schnee startet nicht');
+    await a.click('#music-toggle');
+    expect(await pressed(a, true), 'Musik startet nicht');
     await settle(a);
-    await shot(a, 'schnee');
-    await a.click('#snow-toggle');
-    expect(await a.$('canvas.snow') === null && (await menu(a)).open, 'Schnee stoppt nicht oder Menü schließt');
+    await a.click('#music-toggle');
+    expect(await pressed(a, false) && (await menu(a)).open, 'Musik stoppt nicht oder Menü schließt');
     await a.keyboard.press('Escape');
     await scheme(a, 'light', [{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await a.reload();
     await a.waitForSelector('#section-nav');
     await openMenu(a);
-    expect(await a.$eval('#snow-toggle', (b) => b.getBoundingClientRect().width === 0), 'Schneefall trotz „Bewegung reduzieren“ angeboten');
     expect(await a.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.switch'), '::before').transitionDuration) === 0), 'Schalter bewegt sich trotz „Bewegung reduzieren“');
     await scheme(a, 'light');
   });
@@ -402,13 +400,14 @@ try {
     const cdp = await a.createCDPSession();
     await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
     await openMenu(a);
-    const look = () => a.$eval('#snow-toggle .switch', (e) => getComputedStyle(e).backgroundColor);
+    const look = () => a.$eval('#music-toggle .switch', (e) => getComputedStyle(e).backgroundColor);
     const offColor = await look();
-    await a.click('#snow-toggle');
+    await a.click('#music-toggle');
+    await pressed(a, true);
     await settle(a);
     expect(await look() !== offColor, 'Kontrastmodus: Schalter sieht an und aus gleich aus');
     await shot(a, 'kontrast');
-    await a.click('#snow-toggle');
+    await a.click('#music-toggle');
   });
 } catch (e) {
   problems.push(`Abbruch: ${e.stack || e.message}`);

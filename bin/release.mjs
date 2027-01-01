@@ -37,9 +37,9 @@ const rel = (p) => relative(PUB, p).split('\\').join('/');
 // ---------- 1. Service Worker
 const shellFiles = walk(PUB)
   .map(rel)
-  .filter((f) => /\.(html|css|js|mjs|svg|png|webmanifest)$/.test(f))
+  .filter((f) => /\.(html|css|js|mjs|svg|png|webmanifest|woff2)$/.test(f))
   .filter((f) => f !== 'sw.js' && !f.startsWith('.') && !f.includes('/.'))
-  .filter((f) => !/icon-(180|512|maskable)/.test(f))
+  .filter((f) => !/icon-(180|512|maskable)|vorschau/.test(f))
   .sort();
 const contentHash = sha('sha256', Buffer.concat(shellFiles.map((f) => readFileSync(join(PUB, f))))).slice(0, 10);
 const swPath = join(PUB, 'sw.js');

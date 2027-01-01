@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const KEY = 'zw.theme';
-  const COLORS = { light: '#1f3d2b', dark: '#111612' };
+  const COLORS = { light: '#f2f3f8', dark: '#10132a' };
   const root = document.documentElement;
   const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 

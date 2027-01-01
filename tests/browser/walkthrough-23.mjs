@@ -1,7 +1,7 @@
 // Browser-Durchlauf 2.3: Gruppenlink, Checkliste, Zeitleiste, Steckbrief, Tracking-Bereinigung, Päckchen,
-// Rätselhinweise, Ideen-Würfel, Countdown/Schnee, Raten/Auflösen/Danke, Probelauf und englische Oberfläche.
+// Rätselhinweise, Ideen-Würfel, Countdown, Raten/Auflösen/Danke, Probelauf und englische Oberfläche.
 //   CHROME_PATH=… SHOTS=… node tests/browser/walkthrough-23.mjs
-import { deutsch, openMenu } from './lang.mjs';
+import { deutsch } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -227,20 +227,8 @@ try {
     await shot(r, 'hinweis');
   });
 
-  await step('Countdown und Schnee (an/aus)', async () => {
-    const p = pages.Bea;
-    await p.waitForSelector('.countdown');
-    // Schalter im Menü (2.16): nur auf der Rundenseite angeboten
-    await p.bringToFront();
-    await openMenu(p);
-    if (await p.$eval('#snow-toggle', (b) => getComputedStyle(b).display === 'none')) problems.push('Schneefall-Schalter fehlt im Menü');
-    await p.click('#snow-toggle');
-    await p.waitForSelector('canvas.snow');
-    if (await p.$eval('#snow-toggle', (b) => b.getAttribute('aria-pressed')) !== 'true') problems.push('Schneefall-Schalter: aria-pressed nicht gesetzt');
-    await shot(p, 'schnee');
-    await p.click('#snow-toggle');
-    await p.waitForFunction(() => !document.querySelector('canvas.snow'), { polling: 100 });
-    if (await p.$eval('#snow-toggle', (b) => b.getAttribute('aria-pressed')) !== 'false') problems.push('Schneefall-Schalter bleibt gedrückt');
+  await step('Countdown', async () => {
+    await pages.Bea.waitForSelector('.countdown');
   });
 
   await step('Nach der Bescherung: raten, auflösen, danken', async () => {

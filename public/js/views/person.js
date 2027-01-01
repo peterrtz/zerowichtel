@@ -8,6 +8,8 @@ import { page, card, chip, mount, setTitle, loading, notice, roundHeader, factLi
 import { personDrawSection } from './person-draw.js';
 import { schrottCard } from './game.js';
 import { countdownLine } from './extras.js';
+import { parcel, paperStrip, printPaper } from './gift.js';
+import { paperCode } from '../lib/pattern.js';
 import { personQuestionsCard, helpButton } from './questions.js';
 import { mixtapeCard } from './mixtape.js';
 import { personAlbumCard } from './album.js';
@@ -213,6 +215,8 @@ export async function renderPerson(root, pctx) {
 
   // ---------- Zugang sichern
   const link = M.personLink(pctx);
+  const paper = await paperCode(pctx.secret);
+  if (left()) return;
   const code = stored?.recoveryCode;
   const confirmed = !!stored?.confirmed;
   const canAnswer = round.status === 'offen' && nowSec() < round.rsvpDeadline;
@@ -227,7 +231,7 @@ export async function renderPerson(root, pctx) {
     reload();
   });
   const saveAsImage = (cls) => actionButton(t('Als Bild speichern'), async () => {
-    const blob = await recoveryPng({ title: meta.title, name, code, link: M.recoveryLink(code) });
+    const blob = await recoveryPng({ title: meta.title, name, code, link: M.recoveryLink(code), paper });
     const r = await saveImage(blob, `zerowichtel-wiederherstellung-${round.id.slice(0, 6)}.png`);
     if (r !== 'aborted') toast(t('Bild erstellt. Bewahre es wie einen Schlüssel auf.'), 'ok');
   }, { cls });
@@ -251,6 +255,8 @@ export async function renderPerson(root, pctx) {
       : null,
     secondDevice(link),
   ];
+  // Gerade angenommen: Das Papier der Einladung bekommt sein Muster (2.17)
+  const fresh = (justClaimed || justJoined) && round.mode === 'wichteln' && round.status === 'offen';
   let accessSection;
   if (confirmed) {
     accessSection = h('details', { class: 'card card-quiet' }, h('summary', null, t('Mein Zugang und Wiederherstellung')),
@@ -289,6 +295,7 @@ export async function renderPerson(root, pctx) {
           ? h('button', { type: 'button', class: 'btn btn-ghost', on: { click: () => { accessLater.add(pctx.pid); reload(); } } }, t('Später – erst zusagen'))
           : null));
     accessSection.classList.add('card-attention');
+    if (!fresh) accessSection.prepend(paperStrip(paper));
   }
 
   // ---------- Umfrage
@@ -367,7 +374,7 @@ export async function renderPerson(root, pctx) {
       h('small', { class: 'hint' }, t('Nur für dich sichtbar – zum Abhaken, wenn alles erledigt ist.'))));
   })() : null;
 
-  const drawPart = await personDrawSection({ pctx, data, reload, giftBox });
+  const drawPart = await personDrawSection({ pctx, data, reload, giftBox, paper });
   if (left()) return;
   const { cards, post, facts } = drawPart;
   // Offene Fragen in der Wichtelpost (2.14): der nächste Schritt, mit Sprung zum Antwortfeld
@@ -428,6 +435,10 @@ export async function renderPerson(root, pctx) {
     justRecovered ? notice(t('Zugang wiederhergestellt. Dein Wiederherstellungscode bleibt gültig; dein bisheriger persönlicher Link und andere Geräte sind abgemeldet. Für weitere Geräte nimm „Auf weiterem Gerät öffnen“.'), 'ok') : null,
     announce.el ? navTarget(announce.el, 'nachricht') : null,
     step ? navTarget(nowCard(wrapped ? step : question ?? step, answer ?? welcome, cards.giving ? null : giftBox), 'start') : null,
+    fresh
+      ? h('div', { class: 'paper-intro' }, parcel(paper, name),
+        h('p', null, h('strong', null, t('Das ist dein Geschenkpapier.')), ' ', t('Es ist aus deinem Schlüssel gemacht und gehört nur dir.')))
+      : null,
     top,
     showSteps
       ? navTarget(card(t('Dein Weg'),
@@ -439,6 +450,7 @@ export async function renderPerson(root, pctx) {
     donationCard(card, { inRound: true }),
     h('p', { class: 'center' }, removeBtn),
   ));
+  if (fresh) printPaper(root.querySelector('.paper-intro'));
   if (answer) {
     // Wurde inzwischen ausgelost, steht oben das Päckchen und es gibt keine Karte „Was jetzt?“
     const c = root.querySelector('.card-now');

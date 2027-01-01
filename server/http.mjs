@@ -30,7 +30,7 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json',
   '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.mp3': 'audio/mpeg',
-  '.m4a': 'audio/mp4', '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.woff2': 'font/woff2',
 };
 const MUSIC_PATH = '/audio/background-music';
 const MAX_MUSIC = 10 * 1024 * 1024; // liegt im Speicher

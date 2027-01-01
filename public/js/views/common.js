@@ -1,7 +1,7 @@
 // ZeroWichtel – gemeinsame Bausteine der Ansichten.
 
 import { removeSectionNav } from './section-nav.js';
-import { h, svg, clear, describeControl, findControl, restoreNote, pageChanged } from '../lib/dom.js';
+import { h, svg, clear, noticeBox, describeControl, findControl, restoreNote, pageChanged } from '../lib/dom.js';
 import { toDom } from '../lib/markdown.js';
 import { formatDate, formatShort, relative, euro, nowSec } from '../lib/dates.js';
 import qrcode from '../vendor/qrcode.mjs';
@@ -50,7 +50,7 @@ export function chip(text, kind = '') {
 }
 
 export function notice(text, kind = 'info') {
-  return h('div', { class: ['notice', `notice-${kind}`] }, text);
+  return noticeBox(kind, text);
 }
 
 /**

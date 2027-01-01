@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 
 const css = readFileSync(new URL('../../public/css/app.css', import.meta.url), 'utf8');
 /** Alle Blöcke mit vollständiger Palette: hell, dunkel nach Gerät, dunkel gewählt (ohne die Druckfarben). */
-const themes = [...css.matchAll(/\{([^{}]*--paper:[^{}]*)\}/g)].map((m) => Object.fromEntries([...m[1].matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/g)].map((x) => [x[1], x[2]]))).filter((v) => v['gold-ink']);
+const themes = [...css.matchAll(/\{([^{}]*--paper:[^{}]*)\}/g)].map((m) => Object.fromEntries([...m[1].matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/g)].map((x) => [x[1], x[2]]))).filter((v) => v['field-line']);
 
 const lum = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -22,13 +22,19 @@ test('Farbvariablen: Kontraste in hell und dunkel', () => {
   assert.deepEqual(themes[1], themes[2], 'beide dunklen Blöcke sind gleich');
   const grounds = ['paper', 'surface', 'surface-2'];
   const pairs = [
-    ...['ink', 'ink-2', 'fir', 'fir-2', 'berry', 'gold-ink', 'ok', 'err', 'warn'].flatMap((c) => grounds.map((g) => [c, g, 4.5])),
-    ...grounds.map((g) => ['field-line', g, 3]),
+    ...['ink', 'ink-2', 'link', 'mark', 'err'].flatMap((c) => grounds.map((g) => [c, g, 4.5])),
+    ...grounds.map((g) => ['field-line', g, 3]), ['field-line', 'field', 3], ['ink-2', 'field', 4.5],
     ...grounds.map((g) => ['focus', g, 3]),
-    ['ok', 'ok-soft', 4.5], ['warn', 'warn-soft', 4.5], ['err', 'err-soft', 4.5], ['ink', 'err-soft', 4.5],
+    ['ok', 'surface', 4.5], ['warn', 'surface', 4.5], ['ok', 'ok-soft', 3], ['warn', 'warn-soft', 3],
+    ['ink', 'ok-soft', 4.5], ['ink', 'warn-soft', 4.5], ['ink-2', 'warn-soft', 4.5], ['ink-2', 'ok-soft', 4.5],
+    ['btn-ink', 'btn', 4.5], ['btn-ink', 'btn-hover', 4.5], ['btn', 'paper', 3], ['mark-ink', 'mark', 4.5], ['paper', 'mark', 4.5], ['paper', 'err', 4.5],
+    ['white', 'mine', 4.5],
+    // Päckchen, in beiden Designs gleich
+    ['band-ink', 'band', 4.5], ['wrap', 'band', 4.5], ['band-focus', 'band', 3], ['wrap-line', 'wrap', 3], ['seal', 'band', 3], ['band', 'wrap', 3],
   ];
   const bad = [];
-  themes.forEach((v, i) => {
+  themes.forEach((own, i) => {
+    const v = { ...themes[0], ...own, white: '#ffffff' };
     for (const [c, g, min] of pairs) {
       assert.ok(v[c] && v[g], `Variable fehlt: ${c} oder ${g}`);
       const x = contrast(v[c], v[g]);

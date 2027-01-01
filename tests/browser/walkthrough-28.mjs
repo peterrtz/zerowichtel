@@ -235,7 +235,7 @@ try {
     const a = pages.Anna;
     await a.bringToFront();
     await a.reload();
-    await waitText(a, 'Mein Geschenk ist besorgt und verpackt');
+    await waitText(a, 'Päckchen auspacken');
     const tl = await a.evaluate(() => ({
       steps: [...document.querySelectorAll('.tl-own .tl-step')].map((x) => `${x.querySelector('.tl-label').textContent}${x.classList.contains('tl-done') ? ' ✓' : ''}`).join('|'),
       done: document.querySelector('.tl-finished > summary')?.textContent,

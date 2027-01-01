@@ -2,13 +2,13 @@
 // Die Betreiberangaben kommen aus config.json (über /api/info) – im Code steht nichts Personenbezogenes.
 // Die Texte sind ein sorgfältiger Entwurf, ersetzen aber keine Rechtsberatung.
 
-import { h, add } from '../lib/dom.js';
+import { h, add, noticeBox } from '../lib/dom.js';
 import { api } from '../lib/api.js';
 import { page, card, mount, setTitle, notice, loading } from './common.js';
 import { t, lang } from '../lib/i18n.js';
 
 const MISSING = '[in config.json unter „operator“ eintragen]';
-const STAND = '31. Dezember 2026';
+const STAND = '1. Januar 2027';
 
 function operatorBlock(op) {
   const lines = [op.name, op.street, op.city].map((x) => x || null);
@@ -92,8 +92,9 @@ function privacy(info) {
     card('6. Speicherung in deinem Browser',
       h('p', null, 'Damit du deine Runden wiederfindest, speichert die App deine Links und ggf. deinen Wiederherstellungscode im lokalen Speicher dieses Browsers (localStorage). Das ist für den von dir gewünschten Dienst unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Du kannst die Einträge jederzeit auf der Startseite entfernen. Der Server erfährt davon nichts.'),
       h('p', null, 'Anonyme Rückfragen (ab Version 2.14) leitet die App aus deinem persönlichen Schlüssel ab; sie sind damit auf allen Geräten abrufbar, auf denen deine Runde geöffnet ist – im lokalen Speicher liegt dafür nichts. Nur anonyme Rückfragen aus früheren Versionen hat die App mit dem Schlüssel zum Abholen der Antwort im lokalen Speicher dieses Browsers abgelegt. Bei der analogen Wichtelrunde zum Ausdrucken speichert die App deine Eingaben (Namen, Termine, Lose) ebenfalls nur im lokalen Speicher dieses Browsers, damit sie ein Neuladen überstehen – bis du „Alles löschen“ wählst. Auch das ist unbedingt erforderlich für den von dir gewünschten Dienst (§ 25 Abs. 2 Nr. 2 TDDDG). Der Server erfährt davon nichts.'),
-      h('p', null, 'Wählst du mit Sonne/Mond ein Design, wird diese Wahl ebenfalls nur in diesem Browser gespeichert („Wie Gerät“ in der Design-Auswahl im Fußbereich entfernt sie).'),
-      h('p', null, 'Ebenso nur lokal gespeichert werden, falls du sie nutzt: die gewählte Sprache, ob Schneefall an ist, welche Päckchen du schon ausgepackt hast, und der Spielstand beim Schrottwichteln.'),
+      h('p', null, 'Wählst du im Menü ein Design, wird diese Wahl ebenfalls nur in diesem Browser gespeichert („Wie Gerät“ entfernt sie).'),
+      h('p', null, 'Ebenso nur lokal gespeichert werden, falls du sie nutzt: die gewählte Sprache, welche Päckchen du schon ausgepackt hast, und der Spielstand beim Schrottwichteln.'),
+      h('p', null, 'Das Muster deines Geschenkpapiers berechnet dein Browser aus deinem persönlichen Schlüssel. Es wird nicht übertragen und nicht gespeichert; auf den Schlüssel lässt sich daraus nicht schließen. Wer dein Muster kennt, erkennt es aber auf einem Bildschirmfoto oder gespeicherten Bild wieder.'),
       h('p', null, 'Speicherst du deinen Wiederherstellungscode „als Bild“, erzeugt dein Browser das Bild selbst. Lädst du zum Wiederherstellen ein Bild hoch, wird es nur in deinem Browser gelesen und nicht übertragen. Wo du das Bild ablegst (z. B. eine Fotomediathek mit Cloud-Abgleich), entscheidest du.'),
       h('p', null, 'Die Kalenderdatei („In den Kalender“) erzeugt dein Browser selbst; der Server ist daran nicht beteiligt. Was du in deinen Kalender übernimmst, verarbeitet dein Kalenderanbieter nach dessen Bedingungen.')),
     card('7. Server-Protokolle',
@@ -118,7 +119,7 @@ function privacy(info) {
 
 /** Rechtstexte gibt es nur auf Deutsch – im Englischen ein Hinweis darauf. */
 function germanOnly() {
-  return lang() === 'en' ? h('div', { class: 'notice notice-info', lang: 'en' }, 'This page is only available in German. The German version is the legally binding one.') : null;
+  return lang() === 'en' ? noticeBox('info', 'This page is only available in German. The German version is the legally binding one.', { lang: 'en' }) : null;
 }
 
 function imprint(info) {
@@ -162,7 +163,7 @@ function accessibility(info) {
         h('li', null, 'Weniger Bewegung, wenn das Gerät „Bewegung reduzieren“ eingestellt hat; Würfel ohne Animation.'),
         h('li', null, 'Codes und Links gibt es immer auch als Text, nicht nur als QR-Code.'),
         h('li', null, 'Hintergrundmusik (falls der Betreiber welche anbietet) startet nie von selbst und lässt sich jederzeit im Menü ausschalten.'),
-        h('li', null, 'Schneefall ist aus, bis du ihn im Menü einschaltest, und erscheint nie bei „Bewegung reduzieren“. Das Auspacken der Zuordnung kommt dann ohne Animation aus.'),
+        h('li', null, 'Das Auspacken der Zuordnung ist die einzige größere Bewegung (höchstens 0,7 Sekunden); bei „Bewegung reduzieren“ entfällt sie.'),
         h('li', null, 'Die App gibt es auf Deutsch und Englisch (Umschalter im Menü); die Rechtstexte nur auf Deutsch.'))),
     card('Bekannte Einschränkungen',
       h('ul', null,
@@ -207,7 +208,7 @@ function licenses(info) {
       h('ul', null,
         h('li', null, t('QR-Codes:'), ' ', ext('https://github.com/kazuhikoarase/qrcode-generator', 'qrcode-generator'), ' ', t('2.0.4 von Kazuhiko Arase, MIT-Lizenz. „QR Code“ ist eine Marke der DENSO WAVE INCORPORATED.')),
         h('li', null, t('QR-Codes aus Bildern lesen (Wiederherstellung):'), ' ', ext('https://github.com/cozmo/jsQR', 'jsQR'), ' ', t('1.4.0 von Cosmo Wolfe, Apache-2.0-Lizenz; unverändert, wird nur beim Hochladen eines Bildes geladen.')),
-        h('li', null, t('Schriften: Systemschriften des Geräts; es werden keine Schriften nachgeladen.')),
+        h('li', null, t('Schrift:'), ' ', ext('https://github.com/googlefonts/atkinson-hyperlegible-next', 'Atkinson Hyperlegible Next'), ' ', t('des Braille Institute, SIL Open Font License 1.1 (fonts/OFL.txt); auf lateinische Zeichen gekürzt und von diesem Server geladen.')),
         h('li', null, t('Symbole und Icons: eigene Gestaltung, Teil von ZeroWichtel (EUPL-1.2).')),
         h('li', null, t('Ideen-Würfel und Adventstipps: eigene Texte, Teil von ZeroWichtel (EUPL-1.2).')))),
     h('p', { class: 'hint' }, t('Version {v}', { v: info.version ?? '' })),

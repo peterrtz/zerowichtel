@@ -1,4 +1,4 @@
-import { h, field, toast, errorBox, markInvalid } from '../lib/dom.js';
+import { h, field, toast, errorBox, markInvalid, noticeBox } from '../lib/dom.js';
 import { api } from '../lib/api.js';
 import { createRound, adminFragment, LIMITS } from '../lib/model.js';
 import { setQuestionMode } from '../lib/questions.js';
@@ -175,8 +175,8 @@ export async function renderCreate(root, prefillCode = '') {
       try { rulesValue = rules.get(); } catch (err) { problems.push(err.message); }
     }
     if (problems.length) {
-      const msg = h('div', { class: 'notice notice-error', role: 'alert', id: 'create-errors-msg' },
-        problems.length === 1 ? problems[0] : h('ul', { class: 'error-list' }, problems.map((p) => h('li', null, p))));
+      const msg = noticeBox('error',
+        problems.length === 1 ? problems[0] : h('ul', { class: 'error-list' }, problems.map((p) => h('li', null, p))), { role: 'alert', id: 'create-errors-msg' });
       errSlot.appendChild(msg);
       if (bad.length) markInvalid([...new Set(bad)], msg);
       return;
