@@ -71,6 +71,20 @@ async function check(page, name) {
     await page.setViewport(vp);
     const r = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
     expect(r.sw <= r.cw + 1, `${name}: seitliches Scrollen bei ${vp.width} px (${r.sw} > ${r.cw})`);
+    // 2.15.1: Bedienelemente kleben nicht am Text darüber, Knöpfe werden nicht zu Kugeln, Listentexte stehen neben der Nummer
+    const layout = await page.evaluate(() => {
+      const vis = (e) => e.getClientRects().length > 0;
+      const box = (e) => e.getBoundingClientRect();
+      const bad = [];
+      for (const p of document.querySelectorAll('main p.hint')) {
+        const n = p.nextElementSibling;
+        if (n && vis(p) && vis(n) && n.matches('.field, .btn, .check, label, .form-actions, .inline-form, .mode-pick') && box(n).top - box(p).bottom < 8) bad.push(`klebt: ${n.textContent.trim().slice(0, 30)}`);
+      }
+      for (const b of document.querySelectorAll('main .btn')) if (vis(b) && box(b).height > 70) bad.push(`Knopf ${Math.round(box(b).height)} px hoch: ${b.textContent.trim()}`);
+      for (const li of document.querySelectorAll('.checklist li')) if (vis(li) && box(li.querySelector('.check-mark').nextElementSibling).left < box(li.querySelector('.check-mark')).right) bad.push(`Checkliste: ${li.textContent.trim()}`);
+      return bad;
+    });
+    expect(layout.length === 0, `${name} (${vp.width} px): ${layout.join('; ')}`);
     if (SHOTS && vp.width === 320) await page.screenshot({ path: join(SHOTS, `v35-${String(++shots).padStart(2, '0')}-${name}-320.png`), fullPage: true });
   }
   await page.setViewport(PHONE);
@@ -120,6 +134,7 @@ try {
       await admin.waitForFunction((x) => [...document.querySelectorAll('.person-name')].some((e) => e.textContent === x), { polling: 100 }, name);
     }
     await noteAt(admin, 'Hinzugefügt – jetzt einladen.', 'Teilnehmende');
+    await check(admin, 'Verwaltung');
     expect((await cards(admin)).some((c) => c.includes('Nachricht an alle')), '„Nachricht an alle“ fehlt mit Teilnehmenden');
     invites = await admin.evaluate(() => Object.fromEntries([...document.querySelectorAll('.person')].map((li) => [
       li.querySelector('.person-name').textContent,
@@ -249,6 +264,16 @@ try {
     await waitText(admin, 'Schon nachgesehen');
     await anna.reload();
     await waitCards(anna, 'Anonym nachfragen');
+    const shown = () => anna.$eval('.card-reveal', (x) => x.innerText);
+    const closed = await shown();
+    expect(closed.includes('Päckchen auspacken') && !/nachfragen|Wünsche|Ideen-Würfel|Betragslimit/i.test(closed), `Neben dem geschlossenen Päckchen steht schon mehr: ${closed}`);
+    await check(anna, 'Paeckchen-zu');
+    await anna.evaluate(() => document.querySelector('.gift').click());
+    await anna.waitForSelector('.reveal-name');
+    expect(/nachfragen/i.test(await shown()) && await anna.evaluate(() => document.activeElement.classList.contains('reveal-name')), 'Nach dem Auspacken fehlen Nachfragen oder der Fokus steht nicht auf dem Namen');
+    await anna.reload();
+    await waitCards(anna, 'Anonym nachfragen');
+    expect(/nachfragen/i.test(await shown()), 'Nach dem Neuladen ist die ausgepackte Karte wieder zu');
     const c = await cards(anna);
     expect(c[0] === 'Was jetzt?' && c[1] === 'Dein Wichtel', `Reihenfolge nach der Ziehung: ${c.join(' / ')}`);
     expect(c.includes('+Deine Wünsche') && c.includes('+Post von deinem Wichtel'), `Nicht eingeklappt: ${c.join(' / ')}`);
@@ -277,6 +302,8 @@ try {
     const c = await cards(anna);
     expect(c[1] === 'Post von deinem Wichtel' && c[2] === 'Dein Wichtel', `Reihenfolge nach der Bescherung: ${c.join(' / ')}`);
     expect((await next(anna)).step === 'danke', 'Nächster Schritt nach der Bescherung ist nicht „Danke“');
+    const primary = () => anna.$$eval('[data-nav="post"] .btn-primary', (b) => b.map((x) => x.textContent.trim()).join('|'));
+    expect(await primary() === 'Danke senden', `Hauptknopf nach der Bescherung: ${await primary()}`);
     await anna.$eval('.after-event textarea', (x) => { x.value = 'Danke!'; });
     await clickAt(anna, 'Danke senden', '[data-nav="post"]');
     await noteAt(anna, 'Dankeschön verschickt.', 'Post von deinem Wichtel');

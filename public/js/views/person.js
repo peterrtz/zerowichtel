@@ -272,7 +272,7 @@ export async function renderPerson(root, pctx) {
     : card(t('Zuerst: Zugang sichern'), ...accessBody,
       h('p', null, h('button', {
         type: 'button',
-        class: 'btn btn-ghost btn-small',
+        class: 'btn btn-done',
         on: { click: () => { updateLink(key, { confirmed: true }); reload(); } },
       }, t('Erledigt, ich habe Link und Code gesichert'))));
   if (!confirmed) accessSection.classList.add('card-attention');

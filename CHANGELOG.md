@@ -1,5 +1,16 @@
 # Änderungen
 
+## 2.15.1 – 2027-01-01
+
+Korrekturen an Aufbau und Abständen nach einer Designkritik. Kein neues Datenbankschema, keine Änderung an Verschlüsselung oder Datenverarbeitung.
+
+- **Das Päckchen steht allein:** Wünsche, Ideen-Würfel, Rätselhinweise und Nachfragen erscheinen erst nach dem Auspacken – vorher nahmen sie den Moment vorweg.
+- **Ein Hauptknopf in der Wichtelpost:** „Antworten“ ist nur hervorgehoben, wenn dein Wichtel wirklich eine Frage gestellt hat; nach der Bescherung ist es „Danke senden“, bis du dich bedankt hast.
+- **„Erledigt, ich habe Link und Code gesichert“** ist jetzt als Knopf erkennbar, ebenso beim Admin-Link.
+- **Checkliste der Verwaltung:** Lange Texte stehen neben ihrer Nummer statt darunter; „Als Nächstes“ liegt nicht mehr unter dem Menüknopf.
+- **Schmale Geräte:** „Tipp abgeben“, „Ich bin dabei“ und „Diesmal raus“ brechen nicht mehr um.
+- **Abstände:** Felder und Knöpfe kleben nicht mehr an der Erklärung darüber.
+
 ## 2.15.0 – 2026-12-31
 
 Kein neues Datenbankschema. Enthält eine Datenschutz-Korrektur – Update empfohlen, am besten vor der nächsten Ziehung.

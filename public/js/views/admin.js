@@ -56,9 +56,9 @@ function checklistCard(items, round) {
   const next = items.findIndex((i) => !i.done);
   const list = h('ol', { class: 'checklist' }, items.map((it, i) => h('li', { class: [it.done && 'check-done', i === next && 'check-next'] },
     h('span', { class: 'check-mark', 'aria-hidden': 'true' }, it.done ? '✓' : String(i + 1)),
-    h('span', null, it.text),
-    it.done ? h('span', { class: 'visually-hidden' }, ` – ${t('erledigt')}`) : null,
-    i === next ? h('span', { class: 'check-next-label' }, t('Als Nächstes')) : null)));
+    h('span', { class: 'check-text' }, it.text,
+      it.done ? h('span', { class: 'visually-hidden' }, ` – ${t('erledigt')}`) : null,
+      i === next ? h('span', { class: 'check-next-label' }, t('Als Nächstes')) : null))));
   const allDone = next === -1;
   return h('details', { class: ['card', 'checklist-card', allDone && 'card-quiet'], open: !allDone },
     h('summary', null, allDone ? t('Checkliste: alles erledigt') : t('Checkliste: {done} von {total} erledigt', { done: items.filter((i) => i.done).length, total: items.length })),
@@ -161,7 +161,7 @@ export async function renderAdmin(root, ctx) {
     data.emailAvailable ? adminMailForm(ctx) : null,
     confirmed ? null : h('p', null, h('button', {
       type: 'button',
-      class: 'btn btn-ghost btn-small',
+      class: 'btn btn-done',
       on: { click: () => { updateLink({ kind: 'a', roundId: ctx.roundId }, { confirmed: true }); reload(); } },
     }, t('Erledigt, ich habe den Link gesichert'))),
   );

@@ -336,7 +336,7 @@ function postState(giving, giveBox, recvBox) {
   };
 }
 
-function thread({ box, role, messages, otherLabel, canWrite, onSent, emptyText, team = false, isNew = () => false, isOpen = () => false }) {
+function thread({ box, role, messages, otherLabel, canWrite, onSent, emptyText, team = false, quiet = false, isNew = () => false, isOpen = () => false }) {
   const list = h('ul', { class: 'thread' }, messages.map((m) => {
     const mine = (role === 'g') === (m.direction === 'frage');
     const flag = isOpen(m) ? chip(t('offen'), 'warn') : isNew(m) ? chip(t('neu'), 'ok') : null;
@@ -358,7 +358,7 @@ function thread({ box, role, messages, otherLabel, canWrite, onSent, emptyText, 
         ta.value = '';
         toast(t('Gesendet.'), 'ok');
         onSent();
-      }, { cls: 'btn btn-primary' })));
+      }, { cls: quiet ? 'btn' : 'btn btn-primary' })));
 }
 
 // ---------- Rätselhinweise
@@ -425,7 +425,7 @@ function hintsReceiver(mailbox) {
 
 // ---------- Nach der Bescherung: raten, auflösen, danken
 
-function afterEventReceiver({ box, mailbox, reload, team = false }) {
+function afterEventReceiver({ box, mailbox, reload, main = false, team = false }) {
   const revealed = mailbox.messages.find((m) => m.kind === 'reveal' && m.direction === 'frage');
   const guessed = mailbox.messages.filter((m) => m.kind === 'guess');
   const thanked = mailbox.messages.some((m) => m.kind === 'thanks');
@@ -452,7 +452,7 @@ function afterEventReceiver({ box, mailbox, reload, team = false }) {
       await M.sendMessage(box, 'r', thanks.value, 'thanks');
       toast(t('Dankeschön verschickt.'), 'ok');
       reload();
-    }, { cls: 'btn' }));
+    }, { cls: main && !thanked ? 'btn btn-primary' : 'btn' }));
 }
 
 function afterEventGiver({ box, mailbox, name, reload, team = false }) {
@@ -530,17 +530,18 @@ async function teamDrawnView({ round, meta, name, drawn, reload, out }) {
     revealBox(`${receiving.mid}.${round.drawnAt}`, [
       h('p', { class: 'reveal-kicker' }, t('Euer Team beschenkt')),
       h('p', { class: 'reveal-name' }, receiverTeam.name),
+    ], [
+      h('p', { class: 'team-members' }, t('Mitglieder: {names}', { names: receiverTeam.members.join(', ') })),
+      h('p', { class: 'hint' }, t('Ihr seid {team}: {names}. Betragslimit: {budget} · Bescherung: {date}', { team: teamLabel, names: myTeam.members.join(', '), budget: euro(meta.budget), date: formatDate(round.eventDate) })),
+      h('h3', null, t('Team-Wunschzettel')),
+      wishView(giveBox.wish, { team: true }),
+      now < round.eventDate ? h('details', { class: 'inline-details' }, h('summary', null, t('Ideen-Würfel')), ideaDice(meta.budget)) : null,
+      now < round.eventDate || giveBox.hints.length ? hintsGiver({ box: giving, mailbox: giveBox, round, reload }) : null,
+      afterEvent ? afterEventGiver({ box: giving, mailbox: giveBox, name: teamLabel, reload, team: true }) : null,
+      h('h3', null, t('Anonym nachfragen')),
+      post.setGiverThread(thread({ box: giving, role: 'g', messages: giveBox.messages, otherLabel: receiverTeam.name, canWrite, onSent: reload, emptyText: t('Noch keine Fragen gestellt.'), team: true, quiet: afterEvent, isNew: post.isNew })),
+      h('p', { class: 'hint' }, t('Das andere Team sieht nur „Euer Wichtel-Team“, nie euren Teamnamen. Alle in eurem Team sehen diese Nachrichten.')),
     ]),
-    h('p', { class: 'team-members' }, t('Mitglieder: {names}', { names: receiverTeam.members.join(', ') })),
-    h('p', { class: 'hint' }, t('Ihr seid {team}: {names}. Betragslimit: {budget} · Bescherung: {date}', { team: teamLabel, names: myTeam.members.join(', '), budget: euro(meta.budget), date: formatDate(round.eventDate) })),
-    h('h3', null, t('Team-Wunschzettel')),
-    wishView(giveBox.wish, { team: true }),
-    now < round.eventDate ? h('details', { class: 'inline-details' }, h('summary', null, t('Ideen-Würfel')), ideaDice(meta.budget)) : null,
-    now < round.eventDate || giveBox.hints.length ? hintsGiver({ box: giving, mailbox: giveBox, round, reload }) : null,
-    afterEvent ? afterEventGiver({ box: giving, mailbox: giveBox, name: teamLabel, reload, team: true }) : null,
-    h('h3', null, t('Anonym nachfragen')),
-    post.setGiverThread(thread({ box: giving, role: 'g', messages: giveBox.messages, otherLabel: receiverTeam.name, canWrite, onSent: reload, emptyText: t('Noch keine Fragen gestellt.'), team: true, isNew: post.isNew })),
-    h('p', { class: 'hint' }, t('Das andere Team sieht nur „Euer Wichtel-Team“, nie euren Teamnamen. Alle in eurem Team sehen diese Nachrichten.')),
   );
 
   let rev = recvBox.wishRev;
@@ -567,10 +568,10 @@ async function teamDrawnView({ round, meta, name, drawn, reload, out }) {
       })),
     post: postCard(post, t('Post an euer Team'), true,
       hintsReceiver(recvBox),
-      afterEvent ? afterEventReceiver({ box: receiving, mailbox: recvBox, reload, team: true }) : null,
+      afterEvent ? afterEventReceiver({ box: receiving, mailbox: recvBox, reload, main: !post.open, team: true }) : null,
       !afterEvent && canWrite ? h('p', { class: 'hint' }, t('Ab der Bescherung könnt ihr raten, welches Team euch beschenkt hat, und euch anonym bedanken.')) : null,
       h('h3', null, t('Nachrichten')),
-      thread({ box: receiving, role: 'r', messages: recvBox.messages, otherLabel: t('Euer Wichtel-Team'), canWrite, onSent: reload, emptyText: t('Noch keine Fragen eures Wichtel-Teams.'), team: true, isOpen: post.isOpen })),
+      thread({ box: receiving, role: 'r', messages: recvBox.messages, otherLabel: t('Euer Wichtel-Team'), canWrite, onSent: reload, emptyText: t('Noch keine Fragen eures Wichtel-Teams.'), team: true, quiet: !post.open, isOpen: post.isOpen })),
   }, post, { ...postFacts(recvBox), teamWish: !!recvBox.wish });
 }
 
@@ -583,7 +584,8 @@ function postFacts(box) {
 }
 
 /**
- * Karte der empfangenen Wichtelpost. Mit offenen Fragen hervorgehoben; die Personenseite rückt sie dann direkt unter
+ * Karte der empfangenen Wichtelpost. Ein Hauptknopf (2.15.1): „Antworten“ nur, wenn eine Frage offen ist, sonst nach der
+ * Bescherung „Danke senden“. Mit offenen Fragen hervorgehoben; die Personenseite rückt sie dann direkt unter
  * „Was jetzt?“.
  */
 function postCard(post, title, team, ...children) {
@@ -652,16 +654,17 @@ export async function personDrawSection({ pctx, data, reload }) {
     revealBox(`${pctx.pid}.${round.drawnAt}`, [
       h('p', { class: 'reveal-kicker' }, t('Du beschenkst')),
       h('p', { class: 'reveal-name' }, otherName),
+    ], [
+      h('p', { class: 'hint' }, t('Betragslimit: {budget} · Bescherung: {date}', { budget: euro(meta.budget), date: formatDate(round.eventDate) })),
+      h('h3', null, t('Wünsche')),
+      wishView(giveBox.wish, { frozenAt: now < round.wishDeadline ? giveBox.wishFrozenAt : null }),
+      now < round.eventDate ? h('details', { class: 'inline-details' }, h('summary', null, t('Ideen-Würfel')), ideaDice(meta.budget)) : null,
+      now < round.eventDate || giveBox.hints.length ? hintsGiver({ box: giving, mailbox: giveBox, round, reload }) : null,
+      afterEvent ? afterEventGiver({ box: giving, mailbox: giveBox, name, reload }) : null,
+      h('h3', null, t('Anonym nachfragen')),
+      post.setGiverThread(thread({ box: giving, role: 'g', messages: giveBox.messages, otherLabel: giving.name || t('Antwort'), canWrite, onSent: reload, emptyText: t('Noch keine Fragen gestellt.'), quiet: afterEvent, isNew: post.isNew })),
+      h('p', { class: 'hint' }, t('Deine Person sieht nur „Dein Wichtel“, nie deinen Namen.')),
     ]),
-    h('p', { class: 'hint' }, t('Betragslimit: {budget} · Bescherung: {date}', { budget: euro(meta.budget), date: formatDate(round.eventDate) })),
-    h('h3', null, t('Wünsche')),
-    wishView(giveBox.wish, { frozenAt: now < round.wishDeadline ? giveBox.wishFrozenAt : null }),
-    now < round.eventDate ? h('details', { class: 'inline-details' }, h('summary', null, t('Ideen-Würfel')), ideaDice(meta.budget)) : null,
-    now < round.eventDate || giveBox.hints.length ? hintsGiver({ box: giving, mailbox: giveBox, round, reload }) : null,
-    afterEvent ? afterEventGiver({ box: giving, mailbox: giveBox, name, reload }) : null,
-    h('h3', null, t('Anonym nachfragen')),
-    post.setGiverThread(thread({ box: giving, role: 'g', messages: giveBox.messages, otherLabel: giving.name || t('Antwort'), canWrite, onSent: reload, emptyText: t('Noch keine Fragen gestellt.'), isNew: post.isNew })),
-    h('p', { class: 'hint' }, t('Deine Person sieht nur „Dein Wichtel“, nie deinen Namen.')),
   );
 
   return out({
@@ -672,9 +675,9 @@ export async function personDrawSection({ pctx, data, reload }) {
         freeze: freezeOpts(pctx, me, reload) })),
     post: postCard(post, t('Post von deinem Wichtel'), false,
       hintsReceiver(recvBox),
-      afterEvent ? afterEventReceiver({ box: receiving, mailbox: recvBox, reload }) : null,
+      afterEvent ? afterEventReceiver({ box: receiving, mailbox: recvBox, reload, main: !post.open }) : null,
       !afterEvent && canWrite ? h('p', { class: 'hint' }, t('Ab der Bescherung kannst du raten, wer dein Wichtel war, und dich anonym bedanken.')) : null,
       h('h3', null, t('Nachrichten')),
-      thread({ box: receiving, role: 'r', messages: recvBox.messages, otherLabel: t('Dein Wichtel'), canWrite, onSent: reload, emptyText: t('Noch keine Fragen deines Wichtels.'), isOpen: post.isOpen })),
+      thread({ box: receiving, role: 'r', messages: recvBox.messages, otherLabel: t('Dein Wichtel'), canWrite, onSent: reload, emptyText: t('Noch keine Fragen deines Wichtels.'), quiet: !post.open, isOpen: post.isOpen })),
   }, post, postFacts(recvBox));
 }

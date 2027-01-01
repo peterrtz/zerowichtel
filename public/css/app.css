@@ -526,6 +526,9 @@ body.game-open { overflow: hidden; }
 .admin-mail { margin-top: 6px; }
 .inline-form { display: flex; gap: 8px; margin-top: 4px; }
 .inline-form input { flex: 1; }
+.inline-form > .btn { flex: none; white-space: nowrap; }
+.inline-form > .field { flex: 1; min-width: 0; margin-bottom: 0; }
+.inline-form:has(> .field) { align-items: flex-end; }
 .email-box { display: flex; flex-direction: column; gap: 10px; }
 
 /* ---------- Meilenstein 5: Rechtstexte ---------- */
@@ -636,13 +639,14 @@ h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
 .tl-here { margin-top: 2px; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--berry); }
 
 .checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.checklist li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 6px 8px; border-radius: var(--radius-s); }
+.checklist li { display: flex; gap: 10px; align-items: flex-start; padding: 6px 8px; border-radius: var(--radius-s); }
 .check-mark { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 0.8125rem; font-weight: 700; border: 2px solid var(--line); color: var(--ink-2); }
 .check-done { color: var(--ink-2); }
 .check-done .check-mark { background: var(--ok); border-color: var(--ok); color: var(--paper); }
 .check-next { background: var(--warn-soft); }
 .check-next .check-mark { border-color: var(--warn); color: var(--warn); }
-.check-next-label { margin-left: auto; font-size: 0.75rem; font-weight: 700; color: var(--warn); }
+.check-text { flex: 1; min-width: 0; padding-top: 1px; }
+.check-next-label { display: block; margin-top: 2px; font-size: 0.75rem; font-weight: 700; color: var(--warn); }
 .checklist-card > summary { font-weight: 700; }
 
 .next-steps { margin: 0 0 12px; padding-left: 1.2em; }
@@ -1038,6 +1042,14 @@ details.card-fold[open] > summary { margin-bottom: 0; }
 .tl-chip { font-size: 0.75rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--fir); color: var(--paper); }
 .tl-chip-wait { background: transparent; color: var(--ink-2); border: 1px solid var(--line); }
 .timeline-own .tl-next .tl-dot { border-color: var(--fir); box-shadow: 0 0 0 4px color-mix(in srgb, var(--fir) 20%, transparent); }
+
+/* 2.15.1: Abstand zwischen erklärendem Text und dem nächsten Bedienelement – vorher klebten sie aneinander */
+p.hint + :is(.field, .btn, .check, .form-actions, .inline-form, .share-bar, .mode-pick, fieldset, label),
+p + .btn, .editor + .field, .inline-details + :is(.field, .form-actions), details > summary + .field { margin-top: 12px; }
+p.hint + label:not(.check) { display: block; margin-bottom: 6px; }
+@media (max-width: 360px) { .rsvp .btn { padding-inline: 6px; font-size: 0.9375rem; } }
+.btn-done { font-size: 0.875rem; padding-inline: 14px; }
+.reveal-rest > :first-child { margin-top: 0; }
 
 .wish-status { margin: 8px 0 0; font-size: 0.9375rem; color: var(--ink-2); }
 .wish-status[data-dirty] { color: var(--warn); font-weight: 600; }

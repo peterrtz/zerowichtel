@@ -55,14 +55,18 @@ function markRevealed(key) {
 /**
  * Beim ersten Ansehen nach der Ziehung liegt die Zuordnung in einem Päckchen, das man auspackt.
  * key: z. B. Personen-ID plus Zeitpunkt der Ziehung (nach einer Neuziehung gibt es wieder ein Päckchen).
- * content: Elemente, die danach sichtbar sind.
+ * content: Elemente, die danach sichtbar sind; rest: alles Weitere der Karte (Wünsche, Nachfragen). Solange das Päckchen zu
+ * ist, steht es allein – Wünsche darunter würden den Moment vorwegnehmen (2.15.1).
  */
-export function revealBox(key, content) {
+export function revealBox(key, content, rest = []) {
   const wrap = h('div', { class: 'reveal-wrap' });
+  const more = h('div', { class: 'reveal-rest' }, rest);
+  const all = h('div', null, wrap, more);
   if (revealedSet().has(key)) {
     add(wrap, content);
-    return wrap;
+    return all;
   }
+  more.hidden = true;
   const box = h('button', { type: 'button', class: 'gift', 'aria-describedby': 'gift-hint' },
     h('span', { class: 'gift-lid', 'aria-hidden': 'true' }),
     h('span', { class: 'gift-box', 'aria-hidden': 'true' }),
@@ -73,6 +77,7 @@ export function revealBox(key, content) {
     const show = () => {
       clear(wrap);
       add(wrap, h('div', { class: 'reveal-in' }, content));
+      more.hidden = false;
       const name = wrap.querySelector('.reveal-name');
       if (name) {
         name.setAttribute('tabindex', '-1');
@@ -85,7 +90,7 @@ export function revealBox(key, content) {
     setTimeout(show, 700);
   });
   add(wrap, h('div', { class: 'gift-stage' }, box), hint);
-  return wrap;
+  return all;
 }
 
 // ---------- Ideen-Würfel
