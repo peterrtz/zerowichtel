@@ -440,10 +440,11 @@ export async function renderPerson(root, pctx) {
     h('p', { class: 'center' }, removeBtn),
   ));
   if (answer) {
+    // Wurde inzwischen ausgelost, steht oben das Päckchen und es gibt keine Karte „Was jetzt?“
     const c = root.querySelector('.card-now');
-    c.setAttribute('tabindex', '-1');
-    c.focus({ preventScroll: true });
-    c.scrollIntoView?.({ block: 'start' });
+    c?.setAttribute('tabindex', '-1');
+    c?.focus({ preventScroll: true });
+    c?.scrollIntoView?.({ block: 'start' });
     say(answer);
   }
   sectionNav(root);

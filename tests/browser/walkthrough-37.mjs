@@ -230,7 +230,7 @@ try {
       await people[n].waitForSelector('#section-nav');
       // Erst der Zugang, dann die Zusage – der Weg dorthin gehört nicht zu diesem Durchlauf
       if (await people[n].evaluate(() => ![...document.querySelectorAll('main button')].some((b) => b.textContent === 'Ich bin dabei' && b.getBoundingClientRect().width > 0))) {
-        await clickText(people[n], 'Erledigt, ich habe Link und Code gesichert');
+        await clickText(people[n], 'Erledigt, mein Zugang ist gesichert');
       }
       await waitText(people[n], 'Bist du dabei?');
       await clickText(people[n], 'Ich bin dabei');

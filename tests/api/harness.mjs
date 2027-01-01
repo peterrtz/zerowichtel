@@ -8,6 +8,7 @@
 // Die Uhrzeit steuert der Test über den Header X-ZW-Test-Now (nur im Testmodus ausgewertet).
 // Einige Hilfen (Code anlegen, Admin einrichten, Benachrichtigungen auslösen) laufen direkt gegen die
 // jeweilige Implementierung – so wie früher die PHP-Unit-Tests.
+import { createServer } from 'node:net';
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -22,6 +23,12 @@ process.env.ZW_DEV = '1';
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const IMPL = process.env.ZW_IMPL || 'node';
 const PHP_ROOT = process.env.ZW_PHP_ROOT || ROOT;
+const freePort = () => new Promise((resolve, reject) => {
+  const probe = createServer();
+  probe.once('error', reject);
+  probe.listen(0, '127.0.0.1', () => { const { port } = probe.address(); probe.close(() => resolve(port)); });
+});
+
 export const T0 = Date.UTC(2026, 10, 1, 12) / 1000; // 2026-11-01 12:00 UTC
 export const SERVER_KEY = Buffer.alloc(32, 'k');
 
@@ -77,8 +84,9 @@ export async function startServer(o = {}) {
     ...(o.album ? { album: o.album } : {}),
     ...(o.mail === false ? {} : { mail: { transport: 'log', from_email: 'noreply@zw.example', log_path: mailLog } }),
   };
-  // Zufälliger Port unterhalb des Linux-Bereichs für ausgehende Verbindungen (ab 32768); ist er doch belegt
-  // (EADDRINUSE), mit einem anderen Port neu starten.
+  // Freien Port vom System geben lassen. Mit einer Zufallsnummer konnte dort schon ein anderer Testserver lauschen: Er
+  // antwortete, bevor der eigene Prozess mit EADDRINUSE endete, und die Tests liefen gegen dessen Uhr und Datenbank
+  // (sporadisch „Die Antwortfrist muss in der Zukunft liegen.“). Schnappt ihn sich doch jemand, mit einem neuen starten.
   let cfgPath;
   let proc;
   let port;
@@ -86,7 +94,7 @@ export async function startServer(o = {}) {
   let base;
   let up = false;
   for (let attempt = 0; attempt < 5 && !up; attempt++) {
-    port = 10000 + Math.floor(Math.random() * 22000);
+    port = await freePort();
     if (impl === 'php') {
       cfgPath = join(tmp, 'config.php');
       writeFileSync(cfgPath, `<?php return json_decode(${JSON.stringify(JSON.stringify(cfg))}, true);`);

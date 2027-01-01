@@ -151,6 +151,7 @@ try {
 
   const anna = await newPage();
   const others = {};
+  let held = null; // zurückgehaltene Anfragen (siehe „Cleo sagt zu“)
   await step('Phase 1 – vor der Antwort: Einladung, Zugang, Zusage oben; Mixtape und Album noch nicht', async () => {
     await anna.goto(`${srv.base}/${invites.Anna}`);
     await waitText(anna, 'Hallo Anna!');
@@ -290,14 +291,24 @@ try {
     await waitCards(p, 'Zugang sichern');
     await clickText(p, 'Erledigt, mein Zugang ist gesichert');
     await waitCards(p, 'Bist du dabei?');
+    // Die Seite lädt nach der Zusage erst weiter, wenn inzwischen ausgelost ist: kein „Was jetzt?“, aber auch kein Abbruch
+    await p.setRequestInterception(true);
+    p.on('request', (q) => { if (held && q.method() === 'GET' && q.url().endsWith('/api/me')) held.push(q); else q.continue(); });
+    held = [];
     await clickText(p, 'Ich bin dabei');
-    await waitCards(p, 'Deine Antwort: dabei');
+    for (let i = 0; i < 100 && !held.length; i++) await new Promise((r) => setTimeout(r, 50));
+    expect(held.length === 1, 'Nachladen nach der Zusage nicht abgefangen');
   }
   await step('Phase 2 – nach der Ziehung: Dein Wichtel oben, gespeicherte Wünsche eingeklappt', async () => {
     await admin.reload();
     await waitText(admin, 'Jetzt auslosen');
     await clickText(admin, 'Jetzt auslosen');
     await waitText(admin, 'Schon nachgesehen');
+    const late = held;
+    held = null;
+    for (const q of late) await q.continue();
+    await waitCards(others.Cleo, 'Päckchen auspacken');
+    await others.Cleo.waitForSelector('#section-nav .nav-item', { timeout: 5000 }).catch(() => problems.push('Ausgelost, während Cleo zusagte: Seite bricht ab, das Menü fehlt'));
     await anna.reload();
     await waitCards(anna, 'Anonym nachfragen');
     const shown = () => anna.$eval('.card-reveal', (x) => x.innerText);
