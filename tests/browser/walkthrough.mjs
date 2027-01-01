@@ -2,7 +2,7 @@
 // Prüft WebCrypto/X25519 im Browser, CSP-Verträglichkeit und das Layout.
 //
 //   CHROME_PATH=/pfad/zu/chrome SHOTS=/ordner node tests/browser/walkthrough.mjs
-import { deutsch } from './lang.mjs';
+import { deutsch, openMenu } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -75,7 +75,8 @@ try {
   await waitText(page, 'Wichteln ohne Konto');
   await shot(page, 'start');
 
-  // „verschlüsselt“ öffnet die Erklärung als Dialog; Esc schließt, Fokus zurück aufs Schloss; auch über den Fußbereich
+  // Im Menü: „Wie die Verschlüsselung funktioniert“ öffnet die Erklärung als Dialog; Esc schließt, Fokus zurück auf den Eintrag
+  await openMenu(page);
   await page.click('#crypto-info');
   await page.waitForFunction(() => document.querySelector('dialog.modal')?.open, { polling: 100 });
   const dlg = await page.$eval('dialog.modal', (d) => ({ text: d.textContent, label: document.getElementById(d.getAttribute('aria-labelledby'))?.textContent }));
@@ -85,7 +86,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('dialog.modal').open && document.activeElement?.id === 'crypto-info', { polling: 100 });
   if (await page.$('#crypto-info-footer')) problems.push('„Verschlüsselung“ steht noch in der Fußzeile');
 
-  // Hintergrundmusik: aus beim Laden, Notensymbol schaltet ein und aus; Quelle unter #lizenzen
+  // Hintergrundmusik: aus beim Laden, der Schalter im Menü schaltet ein und aus; Quelle unter #lizenzen
   const pressed = () => page.$eval('#music-toggle', (b) => b.getAttribute('aria-pressed'));
   await page.waitForFunction(() => !document.getElementById('music-toggle').hidden, { polling: 100 });
   if (await pressed() !== 'false') problems.push('Musik beim Laden nicht aus');

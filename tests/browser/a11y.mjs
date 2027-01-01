@@ -7,7 +7,7 @@
 //  - 320 px Breite (1.4.10) und vergrößerte Textabstände (1.4.12) ohne seitliches Scrollen
 //
 //   CHROME_PATH=/pfad/zu/chrome node tests/browser/a11y.mjs
-import { deutsch, settle } from './lang.mjs';
+import { deutsch, settle, openMenu } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -70,11 +70,13 @@ try {
     const page = await newPage({ scheme: variant === 'dunkel' ? 'dark' : 'light' });
     await page.goto(`${srv.base}/`, { waitUntil: 'networkidle0' });
     if (variant === 'umgeschaltet') {
-      await page.click('#theme-toggle');
+      await page.select('#theme-select', 'dark');
       const t = await page.evaluate(() => document.documentElement.dataset.theme);
       if (t !== 'dark') problems.push(`Umschalter: data-theme=${t}`);
     }
     await axe(page, `Start (${variant})`);
+    await openMenu(page);
+    await axe(page, `Start mit Menü (${variant})`);
     await page.click('#crypto-info');
     await page.waitForFunction(() => document.querySelector('dialog.modal')?.open, { polling: 100 });
     await axe(page, `Verschlüsselung (${variant})`);
@@ -89,7 +91,7 @@ try {
     });
     await axe(page, `Meldungen (${variant})`);
     const p2 = await newPage({ scheme: variant === 'dunkel' ? 'dark' : 'light' });
-    if (variant === 'umgeschaltet') { await p2.goto(`${srv.base}/`); await p2.click('#theme-toggle'); }
+    if (variant === 'umgeschaltet') { await p2.goto(`${srv.base}/`); await p2.select('#theme-select', 'dark'); }
     await p2.goto(`${srv.base}/${inv}`); await waitText(p2, 'Hallo'); await axe(p2, `Einladung (${variant})`);
     await p2.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Einladung annehmen').click());
     await waitText(p2, 'Zugang sichern'); await axe(p2, `Eigene Seite (${variant})`);
@@ -148,6 +150,7 @@ try {
     }
     const en = await newPage();
     await en.goto(`${srv.base}/`, { waitUntil: 'networkidle0' });
+    await openMenu(en);
     await en.click('#lang-toggle');
     await waitText(en, 'Secret Santa without an account.');
     if ((await en.$eval('html', (h) => h.lang)) !== 'en') problems.push('Englisch: html lang fehlt');
@@ -211,28 +214,26 @@ try {
   // ---------- Umschalter: bleibt nach Neuladen, ohne Aufblitzen; „wie Gerät“ setzt zurück
   const t = await newPage({ scheme: 'light' });
   await t.goto(`${srv.base}/`, { waitUntil: 'networkidle0' });
-  const label1 = await t.$eval('#theme-toggle', (b) => b.getAttribute('aria-label'));
-  if (label1 !== 'Dunkles Design einschalten') problems.push(`Umschalter-Beschriftung: ${label1}`);
-  await t.click('#theme-toggle');
+  const sel = await t.$eval('#theme-select', (s) => ({ name: s.labels[0]?.textContent.trim(), value: s.value, options: [...s.options].map((o) => o.textContent) }));
+  if (sel.name !== 'Design' || sel.value !== '' || sel.options.join() !== 'Wie Gerät,Hell,Dunkel') problems.push(`Design-Auswahl: ${JSON.stringify(sel)}`);
+  await t.select('#theme-select', 'dark');
   await t.reload({ waitUntil: 'domcontentloaded' });
   const early = await t.evaluate(() => ({ theme: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor }));
   if (early.theme !== 'dark' || early.bg !== 'rgb(17, 22, 18)') problems.push(`Nach Neuladen nicht dunkel: ${JSON.stringify(early)}`);
-  // Design-Auswahl in der Fußzeile folgt dem Umschalter oben und setzt mit „Wie Gerät“ zurück
+  // Design-Auswahl im Menü zeigt die gespeicherte Wahl und setzt mit „Wie Gerät“ zurück
   const selVal = await t.$eval('#theme-select', (s) => s.value);
   if (selVal !== 'dark') problems.push(`Design-Auswahl zeigt „${selVal}“ statt „dark“`);
   await t.select('#theme-select', '');
   const after = await t.evaluate(() => ({ theme: document.documentElement.dataset.theme ?? null, stored: localStorage.getItem('zw.theme') }));
   if (after.theme !== null || after.stored !== null) problems.push(`Zurücksetzen: ${JSON.stringify(after)}`);
   await t.select('#theme-select', 'light');
-  const forced = await t.evaluate(() => ({ theme: document.documentElement.dataset.theme, label: document.getElementById('theme-toggle').getAttribute('aria-label') }));
-  if (forced.theme !== 'light' || forced.label !== 'Dunkles Design einschalten') problems.push(`Hell per Auswahl: ${JSON.stringify(forced)}`);
-  const sel = await t.$eval('label.footer-theme', (l) => ({ name: l.textContent.replace(/\s+/g, ' ').trim() }));
-  if (!sel.name.startsWith('Design')) problems.push(`Design-Auswahl ohne Namen: ${sel.name}`);
+  const forced = await t.evaluate(() => ({ theme: document.documentElement.dataset.theme, stored: localStorage.getItem('zw.theme') }));
+  if (forced.theme !== 'light' || forced.stored !== 'light') problems.push(`Hell per Auswahl: ${JSON.stringify(forced)}`);
   await t.select('#theme-select', '');
   // Hell erzwingen bei dunklem Gerät
   const t2 = await newPage({ scheme: 'dark' });
   await t2.goto(`${srv.base}/`, { waitUntil: 'networkidle0' });
-  await t2.click('#theme-toggle');
+  await t2.select('#theme-select', 'light');
   const forcedLight = await t2.evaluate(() => getComputedStyle(document.body).backgroundColor);
   if (forcedLight !== 'rgb(247, 243, 234)') problems.push(`Hell bei dunklem Gerät: ${forcedLight}`);
 

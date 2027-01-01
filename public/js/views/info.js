@@ -153,16 +153,17 @@ function accessibility(info) {
         h('li', null, 'Kontraste der Farben in beiden Designs.'))),
     card('Was ZeroWichtel dafür tut',
       h('ul', null,
-        h('li', null, 'Helles und dunkles Design (Sonne/Mond oben rechts), standardmäßig wie das Gerät eingestellt.'),
+        h('li', null, 'Helles und dunkles Design (Auswahl im Menü), standardmäßig wie das Gerät eingestellt.'),
         h('li', null, 'Schriftgrößen folgen der Einstellung des Geräts bzw. Browsers.'),
         h('li', null, '„Zum Inhalt springen“ für Tastatur und Screenreader; nach jedem Seitenwechsel steht der Fokus auf der Überschrift.'),
+        h('li', null, 'Ein Menü in der Kopfzeile führt zu jedem Abschnitt der Seite; mit Tastatur bedienbar, Escape schließt es. Die Kopfzeile bleibt beim Scrollen stehen und verdeckt kein fokussiertes Element; in niedrigen Fenstern (starke Vergrößerung) scrollt sie mit.'),
         h('li', null, 'Rückmeldungen stehen direkt unter dem Knopf, werden angesagt und verschwinden nicht nach Ablauf einer Zeit; Fehler bleiben stehen, bis du es erneut versuchst. Schwebende Hinweise ohne zugehörigen Knopf pausieren bei Maus oder Fokus, schwebende Fehlermeldungen schließt du selbst. Fehlerhafte Felder sind markiert.'),
         h('li', null, 'Schaltflächen auf Touch-Geräten mindestens 44 × 44 Pixel.'),
         h('li', null, 'Weniger Bewegung, wenn das Gerät „Bewegung reduzieren“ eingestellt hat; Würfel ohne Animation.'),
         h('li', null, 'Codes und Links gibt es immer auch als Text, nicht nur als QR-Code.'),
-        h('li', null, 'Hintergrundmusik (falls der Betreiber welche anbietet) startet nie von selbst und lässt sich jederzeit mit dem Notensymbol oben rechts ausschalten.'),
-        h('li', null, 'Schneefall ist aus, bis du ihn mit dem Schneeflocken-Symbol oben rechts einschaltest, und erscheint nie bei „Bewegung reduzieren“. Das Auspacken der Zuordnung kommt dann ohne Animation aus.'),
-        h('li', null, 'Die App gibt es auf Deutsch und Englisch (Umschalter im Fußbereich); die Rechtstexte nur auf Deutsch.'))),
+        h('li', null, 'Hintergrundmusik (falls der Betreiber welche anbietet) startet nie von selbst und lässt sich jederzeit im Menü ausschalten.'),
+        h('li', null, 'Schneefall ist aus, bis du ihn im Menü einschaltest, und erscheint nie bei „Bewegung reduzieren“. Das Auspacken der Zuordnung kommt dann ohne Animation aus.'),
+        h('li', null, 'Die App gibt es auf Deutsch und Englisch (Umschalter im Menü); die Rechtstexte nur auf Deutsch.'))),
     card('Bekannte Einschränkungen',
       h('ul', null,
         h('li', null, 'Einige Rückfragen (z. B. „Wirklich löschen?“) nutzen die Standard-Dialoge des Browsers. Wie sie vorgelesen werden, hängt vom Browser ab.'),
@@ -192,7 +193,7 @@ function musicCard(m) {
   ].filter(([, v]) => v);
   return card(t('Hintergrundmusik'),
     rows.length ? h('dl', { class: 'facts' }, rows.map(([k, v]) => [h('dt', null, k), h('dd', null, v)])) : null,
-    h('p', { class: 'hint' }, t('Die Musik hat der Betreiber dieser Seite ausgewählt; sie gehört nicht zu ZeroWichtel und steht nicht unter der EUPL. Sie wird von diesem Server geladen – erst, wenn du sie über das Notensymbol einschaltest.')));
+    h('p', { class: 'hint' }, t('Die Musik hat der Betreiber dieser Seite ausgewählt; sie gehört nicht zu ZeroWichtel und steht nicht unter der EUPL. Sie wird von diesem Server geladen – erst, wenn du sie im Menü einschaltest.')));
 }
 
 function licenses(info) {

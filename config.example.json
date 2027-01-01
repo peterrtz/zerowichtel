@@ -80,7 +80,7 @@
   "album": { "enabled": true, "round_mb": 60, "person_photos": 20 },
 
   // Hintergrundmusik (optional). ZeroWichtel liefert keine Musik mit. Eigene Datei (mp3, m4a oder ogg, bis 10 MB) in
-  // denselben Ordner wie diese config.json legen und hier eintragen; nur dann erscheint das Notensymbol. Die Angaben
+  // denselben Ordner wie diese config.json legen und hier eintragen; nur dann erscheint der Schalter im Menü. Die Angaben
   // stehen in der App unter „Lizenzen“. Bitte nur Musik verwenden, die du auf deiner Seite anbieten darfst.
   //   "music": { "file": "music.mp3", "title": "…", "author": "…", "author_url": "https://…", "source_url": "https://…",
   //              "license": "…", "license_url": "https://…", "note": "" },

@@ -44,7 +44,7 @@ export const DEFAULTS = {
   // round_mb = Speicher je Runde, person_photos = Fotos je Person – Ausgangswerte; im Admin-Bereich änderbar (2.13.1)
   album: { enabled: true, round_mb: 60, person_photos: 20 },
   mail: { transport: null, from_email: '', from_name: 'ZeroWichtel' },
-  // Hintergrundmusik (2.15): eigene Datei neben config.json; ohne Eintrag gibt es kein Notensymbol
+  // Hintergrundmusik (2.15): eigene Datei neben config.json; ohne Eintrag gibt es keinen Schalter im Menü
   music: null,
 };
 

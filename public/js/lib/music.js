@@ -1,4 +1,4 @@
-// ZeroWichtel – Hintergrundmusik (Notensymbol oben rechts).
+// ZeroWichtel – Hintergrundmusik (Schalter im Menü).
 // Nur, wenn der Betreiber eine Musikdatei hinterlegt hat (config.json „music“); ZeroWichtel liefert keine mit.
 // Startet nie von selbst (WCAG 1.4.2): erst ein Klick lädt und spielt die Datei. Sie kommt vom eigenen Server. Läuft über Seitenwechsel weiter (die App lädt nicht neu), pausiert, solange
 // der Tab im Hintergrund ist. Die Wahl wird nicht gespeichert – nach dem Neuladen ist die Musik aus.
@@ -19,7 +19,6 @@ export async function initMusic(button = document.getElementById('music-toggle')
 
   const render = () => {
     button.setAttribute('aria-pressed', String(on));
-    button.setAttribute('title', on ? t('Hintergrundmusik ausschalten') : t('Hintergrundmusik einschalten'));
     if (credit && music.author) credit.textContent = ` · ${t('Musik: {author}', { author: String(music.author) })}`;
   };
 

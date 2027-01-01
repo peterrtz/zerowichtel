@@ -35,7 +35,6 @@ export const EN = {
   "Zum Inhalt springen": "Skip to content",
   "ZeroWichtel – Startseite": "ZeroWichtel – home",
   "Wie die Verschlüsselung funktioniert": "How the encryption works",
-  "verschlüsselt": "encrypted",
   " an einen Server – er bleibt auf deinem Gerät. Darin stecken die Schlüssel, mit denen dein Browser ver- und entschlüsselt.": " send it to a server – it stays on your device. It holds the keys your browser uses to encrypt and decrypt.",
   " heißt Fragment. Browser schicken ihn ": " is called the fragment. Browsers ",
   " und der ": " and the ",
@@ -365,8 +364,6 @@ export const EN = {
   "Heute ist {what}.": "Today is the {what}.",
   "Hilfe": "Help",
   "Hintergrundmusik": "Background music",
-  "Hintergrundmusik ausschalten": "Turn off background music",
-  "Hintergrundmusik einschalten": "Turn on background music",
   "Hinweis geplant.": "Hint scheduled.",
   "Hinweis planen": "Schedule hint",
   "Hinweis zurückgezogen.": "Hint withdrawn.",
@@ -1271,9 +1268,6 @@ export const EN = {
   "neu": "new",
   "{n} neues Foto": "{n} new photo",
   "{n} neue Fotos": "{n} new photos",
-  "Abschnitte": "Sections",
-  "Abschnitte, {n} neu": "Sections, {n} new",
-  "Abschnitte dieser Seite": "Sections of this page",
   "Nach oben": "Back to top",
   "Zugang sichern": "Secure access",
   "Zusage": "Reply",
@@ -1365,10 +1359,7 @@ export const EN = {
   "Deine Antwort: dabei": "Your answer: I’m in",
   "Deine Antwort: raus": "Your answer: not this time",
   "Mehr zu dieser Runde": "More about this round",
-  "Schneefall ein- oder ausschalten": "Turn snowfall on or off",
   "Musik: {author}": "Music: {author}",
-  "Die Musik hat der Betreiber dieser Seite ausgewählt; sie gehört nicht zu ZeroWichtel und steht nicht unter der EUPL. Sie wird von diesem Server geladen – erst, wenn du sie über das Notensymbol einschaltest.": "The music was chosen by the operator of this site; it is not part of ZeroWichtel and is not covered by the EUPL. It is loaded from this server – only once you turn it on with the note symbol.",
-
   // 2.16 Personenseite
   "Besorg ein Geschenk bis {date} (Betragslimit: {budget}).": "Get a gift by {date} (spending limit: {budget}).",
   "Besorgt gemeinsam ein Geschenk bis {date} (Betragslimit: {budget}).": "Get a gift together by {date} (spending limit: {budget}).",
@@ -1381,6 +1372,12 @@ export const EN = {
   "Später – erst zusagen": "Later – reply first",
   "Einladung angenommen.": "Invitation accepted.",
   "Du bist eingetragen und dabei.": "You are signed up and in.",
+
+  // 2.16 Menü
+  "Menü": "Menu",
+  "Auf dieser Seite": "On this page",
+  "Ansicht": "View",
+  "Die Musik hat der Betreiber dieser Seite ausgewählt; sie gehört nicht zu ZeroWichtel und steht nicht unter der EUPL. Sie wird von diesem Server geladen – erst, wenn du sie im Menü einschaltest.": "The music was chosen by the operator of this site; it is not part of ZeroWichtel and is not covered by the EUPL. It is loaded from this server – only once you turn it on in the menu.",
 };
 
 /** Server-Meldungen mit eingesetzten Werten (Zahlen, Feldnamen). */

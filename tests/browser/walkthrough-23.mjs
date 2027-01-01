@@ -1,7 +1,7 @@
 // Browser-Durchlauf 2.3: Gruppenlink, Checkliste, Zeitleiste, Steckbrief, Tracking-Bereinigung, Päckchen,
 // Rätselhinweise, Ideen-Würfel, Countdown/Schnee, Raten/Auflösen/Danke, Probelauf und englische Oberfläche.
 //   CHROME_PATH=… SHOTS=… node tests/browser/walkthrough-23.mjs
-import { deutsch } from './lang.mjs';
+import { deutsch, openMenu } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -100,7 +100,7 @@ try {
     const p = await newPage({ german: false });
     await p.goto(groupLink);
     await p.waitForSelector('#lang-toggle');
-    if ((await p.$eval('#lang-toggle', (b) => b.textContent)) !== 'English') await p.$eval('#lang-toggle', (b) => b.click());
+    if ((await p.$eval('#lang-toggle', (b) => b.textContent.trim())) !== 'English') await p.$eval('#lang-toggle', (b) => b.click());
     await p.$eval('#lang-toggle', (b) => b.click());
     await waitText(p, 'You are invited to sign yourself up.');
     await fill(p, 'Your name', 'Cy');
@@ -230,9 +230,10 @@ try {
   await step('Countdown und Schnee (an/aus)', async () => {
     const p = pages.Bea;
     await p.waitForSelector('.countdown');
-    // Schalter in der Kopfzeile (2.15): nur auf der Rundenseite sichtbar
-    if (await p.$eval('#snow-toggle', (b) => getComputedStyle(b).display === 'none')) problems.push('Schneefall-Schalter fehlt in der Kopfzeile');
+    // Schalter im Menü (2.16): nur auf der Rundenseite angeboten
     await p.bringToFront();
+    await openMenu(p);
+    if (await p.$eval('#snow-toggle', (b) => getComputedStyle(b).display === 'none')) problems.push('Schneefall-Schalter fehlt im Menü');
     await p.click('#snow-toggle');
     await p.waitForSelector('canvas.snow');
     if (await p.$eval('#snow-toggle', (b) => b.getAttribute('aria-pressed')) !== 'true') problems.push('Schneefall-Schalter: aria-pressed nicht gesetzt');

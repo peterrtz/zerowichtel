@@ -1,5 +1,4 @@
-// ZeroWichtel – „verschlüsselt“: Erklärung der Verschlüsselung als Dialog.
-// Geöffnet über das Schloss oben rechts und den Link „Verschlüsselung“ im Fußbereich.
+// ZeroWichtel – „Wie die Verschlüsselung funktioniert“: Erklärung als Dialog, geöffnet über das Menü.
 // Natives <dialog> mit showModal(): Fokus bleibt im Dialog, Esc schließt, danach Fokus zurück zum Auslöser.
 
 import { h } from '../lib/dom.js';
@@ -77,5 +76,10 @@ function open() {
 }
 
 export function initCryptoInfo() {
-  for (const id of ['crypto-info']) document.getElementById(id)?.addEventListener('click', open);
+  document.getElementById('crypto-info')?.addEventListener('click', open);
+  // Der Dialog wird beim ersten Öffnen gebaut – nach einem Sprachwechsel neu, sonst bliebe er in der alten Sprache
+  document.addEventListener('zw:lang', () => {
+    dialog?.remove();
+    dialog = null;
+  });
 }

@@ -72,7 +72,7 @@ export function startSnow() {
 
 const button = () => document.getElementById('snow-toggle');
 
-/** Schalter in der Kopfzeile anbieten (2.15): nur auf Seiten mit Countdown und nicht bei „Bewegung reduzieren“. */
+/** Schalter im Menü anbieten (2.16): nur auf Seiten mit Countdown und nicht bei „Bewegung reduzieren“. */
 export function offerSnow() {
   const b = button();
   if (!b || reducedMotion()) return;

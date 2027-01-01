@@ -87,7 +87,7 @@ export function applyStatic(doc = globalThis.document) {
   }
   const toggle = doc.getElementById('lang-toggle');
   if (toggle) {
-    toggle.textContent = current === 'en' ? 'Deutsch' : 'English';
+    doc.getElementById('lang-name').textContent = current === 'en' ? 'Deutsch' : 'English';
     toggle.setAttribute('lang', current === 'en' ? 'de' : 'en');
   }
 }

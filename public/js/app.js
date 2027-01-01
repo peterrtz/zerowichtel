@@ -17,6 +17,7 @@ import { renderJoin } from './views/join.js';
 import { renderDemo } from './views/demo.js';
 import { renderAnalogRound } from './views/analog.js';
 import { initMusic } from './lib/music.js';
+import { initMenu, closeMenu } from './views/section-nav.js';
 import { initCryptoInfo } from './views/crypto-info.js';
 import { initFooterDonation, initFooterSource } from './lib/donation.js';
 import { withdrawSnow, initSnow } from './lib/snow.js';
@@ -27,6 +28,7 @@ const root = document.getElementById('app');
 async function route() {
   markNavigation();
   clearAlerts();
+  closeMenu();
   withdrawSnow();
   const hash = location.hash;
   const link = parseFragment(hash);
@@ -62,6 +64,7 @@ async function route() {
 
 window.addEventListener('hashchange', route);
 applyStatic();
+initMenu();
 initMusic();
 initSnow();
 initCryptoInfo();

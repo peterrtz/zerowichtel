@@ -1,6 +1,6 @@
-// Schwebendes Sprungmenü rechts (2.13.1): Icons zu den Abschnitten der Seite, aktueller Abschnitt hervorgehoben.
-// Breite Bildschirme: senkrechte Leiste am rechten Rand, Beschriftung bei Hover/Fokus.
-// Schmale Bildschirme: runder Knopf unten rechts, klappt eine Liste mit Icons und Beschriftung auf.
+// Menü in der Kopfzeile (2.16): „Auf dieser Seite“ mit den Abschnitten der Seite, darunter die festen Einträge aus
+// index.html (Ansicht, Verschlüsselung). Ein aufklappbarer Bereich, kein modaler Dialog: Der Fokus bleibt frei, das Menü
+// schließt mit Escape, per Klick daneben, beim Verlassen mit Tab, nach einem Sprung und beim Seitenwechsel.
 // Abschnitte melden sich mit data-nav="schlüssel" an (navTarget); das Menü zeigt nur, was auf der Seite steht.
 import { h, svg, openFold } from '../lib/dom.js';
 import { t } from '../lib/i18n.js';
@@ -27,7 +27,6 @@ const P = {
   bearbeiten: 'M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4',
   loeschen: 'M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
   oben: 'M12 19V5M5 12l7-7 7 7',
-  menue: 'M4 6h16M4 12h16M4 18h16',
   post: 'M3 6h18v12H3zM3 7l9 6.5L21 7M16 3.5v3M14.5 5h3',
   nachricht: 'M4 10v4h3l6 4V6L7 10H4ZM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11',
 };
@@ -57,19 +56,19 @@ const LABELS = {
   loeschen: 'Runde löschen',
 };
 
-const icon = (key) => svg('svg', { viewBox: '0 0 24 24', width: 22, height: 22, class: 'nav-icon', 'aria-hidden': 'true', focusable: 'false' },
+const icon = (key) => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' },
   svg('path', { d: P[key] ?? P.infos }));
 
-/** Abschnitt fürs Sprungmenü anmelden. */
+/** Abschnitt fürs Menü anmelden. */
 export function navTarget(el, key) {
   if (el && el.dataset && key) el.dataset.nav = key;
   return el;
 }
 
-let observer = null;
-let outside = null;
-let toastWatch = null;
-let onResize = null;
+const $ = (id) => document.getElementById(id);
+const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+let targets = [];     // Abschnitte der aktuellen Seite
+let lastJump = null;  // zuletzt angesprungener Abschnitt
 // Zahlen am Menü (z. B. neue Fotos im Adventsalbum): Schlüssel → { n, text }
 const badges = new Map();
 
@@ -80,121 +79,134 @@ export function setNavBadge(key, n, text = '') {
   applyBadges();
 }
 
+const capped = (n) => (n ? String(Math.min(n, 99)) : '');
+
 function applyBadges() {
-  const nav = document.getElementById('section-nav');
-  if (!nav) return;
   let total = 0;
-  for (const btn of nav.querySelectorAll('.nav-item[data-key]')) {
+  const news = [];
+  for (const btn of document.querySelectorAll('#section-nav .nav-item[data-key]')) {
     const b = badges.get(btn.dataset.key);
-    const label = btn.dataset.label;
-    btn.querySelector('.nav-badge').textContent = b ? String(Math.min(b.n, 99)) : '';
-    btn.setAttribute('aria-label', b ? `${label}, ${b.text}` : label);
-    total += b?.n ?? 0;
+    const name = b ? `${btn.dataset.label}, ${b.text}` : btn.dataset.label;
+    btn.querySelector('.nav-badge').textContent = capped(b?.n);
+    btn.setAttribute('aria-label', name);
+    if (!b) continue;
+    total += b.n;
+    news.push(name);
   }
-  const toggle = nav.querySelector('.nav-toggle');
-  toggle.querySelector('.nav-badge').textContent = total ? String(Math.min(total, 99)) : '';
-  toggle.setAttribute('aria-label', total ? t('Abschnitte, {n} neu', { n: total }) : t('Abschnitte'));
+  const toggle = $('menu-toggle');
+  if (!toggle) return;
+  $('menu-badge').textContent = capped(total);
+  // Ohne Neues ist der sichtbare Text der Name; sonst steht dabei, was neu ist und wo
+  if (total) toggle.setAttribute('aria-label', `${t('Menü')}: ${news.join('; ')}`);
+  else toggle.removeAttribute('aria-label');
 }
 
 export function removeSectionNav() {
-  observer?.disconnect();
-  observer = null;
-  if (outside) document.removeEventListener('click', outside);
-  outside = null;
-  toastWatch?.disconnect();
-  toastWatch = null;
-  if (onResize) window.removeEventListener('resize', onResize);
-  onResize = null;
   badges.clear();
-  document.getElementById('section-nav')?.remove();
+  targets = [];
+  lastJump = null;
+  $('section-nav')?.remove();
+  applyBadges();
 }
 
-const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+// ---------- Auf- und zuklappen ----------
 
-/** Menü für die angemeldeten Abschnitte in root bauen (ab 4 Abschnitten). */
+const isOpen = () => $('menu-toggle')?.getAttribute('aria-expanded') === 'true';
+
+function setOpen(open) {
+  const panel = $('main-menu');
+  if (!panel || open === isOpen()) return;
+  panel.hidden = !open;
+  $('menu-toggle').setAttribute('aria-expanded', String(open));
+  if (!open) return;
+  panel.scrollTop = 0;
+  markCurrent();
+}
+
+export const closeMenu = () => setOpen(false);
+
+/** Einmal beim Start: Menüknopf anschließen und die Höhe der Kopfzeile für scroll-padding-top messen. */
+export function initMenu() {
+  const bar = $('topbar');
+  const toggle = $('menu-toggle');
+  const panel = $('main-menu');
+  if (!bar || !toggle || !panel) return;
+  toggle.addEventListener('click', () => setOpen(!isOpen()));
+  // Der Erklärungs-Dialog öffnet sich aus dem Menü und gibt den Fokus dorthin zurück – solange bleibt es offen
+  const inside = (el) => toggle.contains(el) || panel.contains(el) || !!el.closest?.('dialog');
+  document.addEventListener('click', (ev) => { if (isOpen() && !inside(ev.target)) closeMenu(); });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape' || !isOpen() || document.querySelector('dialog[open]')) return;
+    closeMenu();
+    toggle.focus();
+  });
+  // Die Seite bleibt hinter dem offenen Menü scrollbar (und ein Sprung läuft vielleicht noch): Markierung mitführen
+  document.addEventListener('scroll', () => { if (isOpen()) markCurrent(); }, { passive: true });
+  // Mit Tab aus dem Menü hinaus: schließen, sonst läge das fokussierte Element darunter
+  panel.addEventListener('focusout', (ev) => { if (ev.relatedTarget && !inside(ev.relatedTarget)) closeMenu(); });
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => document.documentElement.style.setProperty('--topbar-h', `${Math.ceil(bar.offsetHeight)}px`)).observe(bar);
+  }
+}
+
+// ---------- Abschnitte ----------
+
+function jump(el) {
+  lastJump = el;
+  openFold(el);
+  for (let d = el.parentElement?.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
+  el.setAttribute('tabindex', '-1');
+  el.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+  el.focus({ preventScroll: true });
+}
+
+/** Abschnitt markieren, der gerade unter der Kopfzeile steht. */
+function markCurrent() {
+  const line = Math.max(0, $('topbar').getBoundingClientRect().bottom) + 40;
+  const top = (el) => el.getBoundingClientRect().top;
+  // Am Seitenende rückt ein Abschnitt nicht bis nach oben – dann gilt der angesprungene, solange er zu sehen ist
+  const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+  const current = atEnd && lastJump?.isConnected && top(lastJump) >= 0 && top(lastJump) < window.innerHeight
+    ? lastJump : targets.filter((el) => top(el) <= line).at(-1);
+  for (const btn of document.querySelectorAll('#section-nav .nav-item[data-key]')) {
+    if (current && btn.dataset.key === current.dataset.nav) btn.setAttribute('aria-current', 'true');
+    else btn.removeAttribute('aria-current');
+  }
+}
+
+/** „Auf dieser Seite“ für die angemeldeten Abschnitte in root bauen (ab 2 Abschnitten). */
 export function sectionNav(root) {
   removeSectionNav();
-  const targets = [...root.querySelectorAll('[data-nav]')].filter((el) => LABELS[el.dataset.nav]);
-  if (targets.length < 4) return null;
+  const found = [...root.querySelectorAll('[data-nav]')].filter((el) => LABELS[el.dataset.nav]);
+  const panel = $('main-menu');
+  if (!panel || found.length < 2) return null;
+  targets = found;
 
-  const jump = (el) => {
-    openFold(el);
-    el.setAttribute('tabindex', '-1');
-    el.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
-    el.focus({ preventScroll: true });
+  // Knöpfe statt Links: das Fragment der Seite enthält Schlüssel und soll nicht in Linkzielen stehen.
+  // Beschriftung per CSS aus data-text: kein doppelter Seitentext (Suche, Vorlesen), der Name kommt aus aria-label.
+  const item = (key, label, props, onClick) => {
+    const b = h('button', { type: 'button', class: 'nav-item', 'aria-label': label, ...props },
+      icon(key), h('span', { class: 'nav-label', 'data-text': label, 'aria-hidden': 'true' }), h('span', { class: 'nav-badge', 'aria-hidden': 'true' }));
+    b.addEventListener('click', () => { closeMenu(); onClick(); });
+    return b;
   };
   const items = targets.map((el) => {
     const key = el.dataset.nav;
     const label = t(LABELS[key]);
-    // Knöpfe statt Links: das Fragment der Seite enthält Schlüssel und soll nicht in Linkzielen stehen
-    const a = h('button', { type: 'button', class: 'nav-item', 'data-key': key, 'data-label': label, 'aria-label': label },
-      // Beschriftung per CSS aus data-text: kein doppelter Seitentext (Suche, Vorlesen), Name kommt aus aria-label
-      icon(key), h('span', { class: 'nav-label', 'data-text': label, 'aria-hidden': 'true' }), h('span', { class: 'nav-badge', 'aria-hidden': 'true' }));
-    a.addEventListener('click', () => {
-      close();
-      jump(el);
-    });
-    return a;
+    return item(key, label, { 'data-key': key, 'data-label': label }, () => jump(el));
   });
-  const top = h('button', { type: 'button', class: 'nav-item nav-top', 'aria-label': t('Nach oben') }, icon('oben'), h('span', { class: 'nav-label', 'data-text': t('Nach oben'), 'aria-hidden': 'true' }));
-  top.addEventListener('click', () => {
-    close();
+  const top = item('oben', t('Nach oben'), {}, () => {
+    lastJump = null;
     window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
-    document.querySelector('main h1')?.focus?.({ preventScroll: true });
+    const head = document.querySelector('main h1');
+    head?.setAttribute('tabindex', '-1');
+    head?.focus({ preventScroll: true });
   });
-
-  const list = h('div', { class: 'nav-list', id: 'section-nav-list' }, items, top);
-  const toggle = h('button', { type: 'button', class: 'nav-toggle', 'aria-expanded': 'false', 'aria-controls': 'section-nav-list', 'aria-label': t('Abschnitte') }, icon('menue'), h('span', { class: 'nav-badge', 'aria-hidden': 'true' }));
-  const nav = h('nav', { id: 'section-nav', class: 'section-nav', 'aria-label': t('Abschnitte dieser Seite') }, toggle, list);
-  function close() {
-    nav.classList.remove('open');
-    toggle.setAttribute('aria-expanded', 'false');
-  }
-  toggle.addEventListener('click', () => {
-    const open = !nav.classList.contains('open');
-    nav.classList.toggle('open', open);
-    toggle.setAttribute('aria-expanded', String(open));
-    if (open) items[0]?.focus();
-  });
-  nav.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape' && nav.classList.contains('open')) {
-      close();
-      toggle.focus();
-    }
-  });
-  outside = (ev) => { if (!nav.contains(ev.target)) close(); };
-  document.addEventListener('click', outside);
-  document.body.append(nav);
+  const nav = h('nav', { id: 'section-nav', class: 'menu-group', 'aria-labelledby': 'menu-nav-title' },
+    h('p', { class: 'menu-title', id: 'menu-nav-title' }, t('Auf dieser Seite')),
+    h('div', { class: 'nav-list' }, items, top));
+  panel.prepend(nav);
   applyBadges();
-  // Meldungen unten (Toasts) dürfen den Knopf nicht verdecken: Höhe beobachten und darüber ausweichen
-  const lift = () => {
-    const box = document.querySelector('.toasts');
-    const r = box?.getBoundingClientRect();
-    const h = r && r.height > 0 ? Math.ceil(window.innerHeight - r.top) : 0;
-    nav.style.setProperty('--toast-lift', `${h}px`);
-  };
-  if (typeof MutationObserver === 'function') {
-    // Sofort nach jeder Änderung an den Meldungen (Mikrotask, vor dem nächsten Zeichnen) – nicht erst beim Neuzeichnen
-    toastWatch = new MutationObserver(lift);
-    toastWatch.observe(document.body, { childList: true, subtree: true });
-  }
-  onResize = lift;
-  window.addEventListener('resize', onResize, { passive: true });
-  lift();
-
-  // Aktuellen Abschnitt markieren
-  if (typeof IntersectionObserver === 'function') {
-    const visible = new Map();
-    observer = new IntersectionObserver((entries) => {
-      for (const e of entries) visible.set(e.target, e.isIntersecting ? e.intersectionRatio : 0);
-      const best = targets.find((el) => (visible.get(el) ?? 0) > 0);
-      for (const a of items) {
-        const on = best && a.dataset.key === best.dataset.nav;
-        if (on) a.setAttribute('aria-current', 'true');
-        else a.removeAttribute('aria-current');
-      }
-    }, { rootMargin: '-15% 0px -55% 0px', threshold: [0, 0.01] });
-    for (const el of targets) observer.observe(el);
-  }
+  if (isOpen()) markCurrent();
   return nav;
 }

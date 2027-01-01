@@ -1,5 +1,5 @@
 // Browser-Durchlauf 2.15: Personenseite je Phase (Reihenfolge, Seitenlänge), eigene Zeitleiste, ein Hauptknopf bei den
-// Wünschen, Rückmeldung am Knopf statt schwebender Meldung, eingeklappte Karten, Schneefall in der Kopfzeile,
+// Wünschen, Rückmeldung am Knopf statt schwebender Meldung, eingeklappte Karten, Schneefall im Menü,
 // „Nachricht an alle“ erst mit Teilnehmenden. axe, 320 px und 200 % Zoom in jeder Phase.
 import { deutsch, settle } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
@@ -259,17 +259,20 @@ try {
     expect(await anna.$eval('[data-nav="details"]', (d) => d.textContent.includes('Treffpunkt: 18 Uhr')), 'Einladungstext fehlt in den Details');
   });
 
-  await step('Schneefall über die Kopfzeile; auf der Startseite ausgeblendet; bei „Bewegung reduzieren“ nicht angeboten', async () => {
+  await step('Schneefall über das Menü; auf der Startseite ausgeblendet; bei „Bewegung reduzieren“ nicht angeboten', async () => {
+    await anna.$eval('#menu-toggle', (b) => b.click());
     expect(await anna.$eval('#snow-toggle', (b) => b.getBoundingClientRect().width > 0 && b.getAttribute('aria-pressed') === 'false'), 'Schalter fehlt');
     await anna.$eval('#snow-toggle', (b) => b.click()); // nicht per Koordinate: Das Sprungmenü scrollt evtl. noch
     expect(await anna.$('canvas.snow') !== null && await anna.$eval('#snow-toggle', (b) => b.getAttribute('aria-pressed')) === 'true', 'Schnee startet nicht');
     await anna.$eval('#snow-toggle', (b) => b.click()); // nicht per Koordinate: Das Sprungmenü scrollt evtl. noch
     expect(await anna.$('canvas.snow') === null, 'Schnee stoppt nicht');
+    await anna.$eval('#menu-toggle', (b) => b.click());
     const calm = await newPage();
     await calm.goto(srv.base);
     await calm.waitForSelector('h1');
-    // Ohne Musikdatei des Betreibers: kein Notensymbol, keine Musikangaben
-    expect(await calm.$eval('#music-toggle', (b) => b.getBoundingClientRect().width === 0), 'Notensymbol ohne Musikdatei');
+    await calm.click('#menu-toggle');
+    // Ohne Musikdatei des Betreibers: kein Schalter, keine Musikangaben
+    expect(await calm.$eval('#music-toggle', (b) => b.getBoundingClientRect().width === 0), 'Musikschalter ohne Musikdatei');
     expect(await calm.$eval('.footer-legal', (e) => e.textContent) === 'EUPL-1.2', 'Fußzeile nennt Musik, obwohl es keine gibt');
     expect(await calm.$eval('#snow-toggle', (b) => b.getBoundingClientRect().width === 0), 'Schalter auf der Startseite sichtbar');
     await calm.close();

@@ -1,7 +1,7 @@
-// Browser-Durchlauf 2.13.1: Sprungmenü rechts (Handy: Knopf mit Liste, Desktop: Leiste), Sprünge, Tastatur,
+// Browser-Durchlauf 2.13.1, seit 2.16 mit dem Menü in der Kopfzeile: Sprünge, Tastatur, am Handy und breit,
 // Zahlen für neue Fotos im Adventsalbum (eigene zählen nicht, nach dem Ansehen weg, gemerkt im Browser).
 //   CHROME_PATH=… SHOTS=… node tests/browser/walkthrough-32.mjs
-import { deutsch, settle } from './lang.mjs';
+import { deutsch, settle, openMenu } from './lang.mjs';
 import puppeteer from 'puppeteer-core';
 import { createRequire } from 'node:module';
 import { join, dirname } from 'node:path';
@@ -108,26 +108,27 @@ try {
   const navKeys = (p) => p.$$eval('#section-nav .nav-item[data-key]', (b) => b.map((x) => x.dataset.key));
   const badge = (p) => p.evaluate(() => {
     const b = document.querySelector('#section-nav .nav-item[data-key="album"]');
-    return { n: b?.querySelector('.nav-badge').textContent ?? null, label: b?.getAttribute('aria-label'), toggle: document.querySelector('#section-nav .nav-toggle .nav-badge').textContent };
+    return { n: b?.querySelector('.nav-badge').textContent ?? null, label: b?.getAttribute('aria-label'), toggle: document.getElementById('menu-badge').textContent };
   });
 
-  await step('Handy: runder Knopf unten rechts, Liste mit Abschnitten, Sprung und Escape', async () => {
+  await step('Handy: Menü in der Kopfzeile, Liste mit Abschnitten, Sprung und Escape', async () => {
     const a = pages.Anna;
     await a.bringToFront();
     await a.reload();
     await a.waitForSelector('#section-nav');
     const keys = await navKeys(a);
     for (const k of ['start', 'zugang', 'wuensche', 'album', 'mixtape', 'details']) if (!keys.includes(k)) problems.push(`Abschnitt ${k} fehlt im Menü (${keys})`);
-    if (await a.$eval('#section-nav .nav-list', (e) => getComputedStyle(e).display) !== 'none') problems.push('Liste auf dem Handy nicht eingeklappt');
-    await a.click('#section-nav .nav-toggle');
-    if (await a.$eval('#section-nav .nav-toggle', (e) => e.getAttribute('aria-expanded')) !== 'true') problems.push('aria-expanded nicht gesetzt');
-    if (await a.evaluate(() => document.activeElement?.classList.contains('nav-item')) !== true) problems.push('Fokus nicht im Menü');
+    if (await a.$eval('#section-nav .nav-list', (e) => e.getBoundingClientRect().height) !== 0) problems.push('Liste nicht eingeklappt');
+    await openMenu(a);
+    if (await a.$eval('#menu-toggle', (e) => e.getAttribute('aria-expanded')) !== 'true') problems.push('aria-expanded nicht gesetzt');
+    await a.keyboard.press('Tab');
+    if (await a.evaluate(() => document.activeElement?.classList.contains('nav-item')) !== true) problems.push('Tab führt nicht ins Menü');
     if (SHOTS) await a.screenshot({ path: join(SHOTS, 'v32-menue-handy.png') });
-    await axe(a, 'Sprungmenü (Handy, offen)');
+    await axe(a, 'Menü (Handy, offen)');
     await a.keyboard.press('Escape');
-    if (await a.$eval('#section-nav', (e) => e.classList.contains('open'))) problems.push('Escape schließt nicht');
+    if (await a.$eval('#menu-toggle', (e) => e.getAttribute('aria-expanded')) !== 'false') problems.push('Escape schließt nicht');
     // Sprung zum Mixtape
-    await a.click('#section-nav .nav-toggle');
+    await openMenu(a);
     await a.click('#section-nav .nav-item[data-key="mixtape"]');
     await a.waitForFunction(() => { const r = document.getElementById('mixtape').getBoundingClientRect(); return r.top >= -2 && r.top < 200; }, { timeout: 5000 }).catch(() => problems.push('Sprung zum Mixtape nicht angekommen'));
     if (await a.evaluate(() => document.activeElement?.id) !== 'mixtape') problems.push('Fokus nicht am Ziel');
@@ -163,7 +164,7 @@ try {
     if (await a.$$eval('#adventsalbum .album-new', (x) => x.length) !== 2) problems.push('„neu“ fehlt an den Fotos');
     if (SHOTS) await a.screenshot({ path: join(SHOTS, 'v32-zahl-handy.png') });
     // Album ansehen → nach 1,5 s gesehen
-    await a.click('#section-nav .nav-toggle');
+    await openMenu(a);
     await a.click('#section-nav .nav-item[data-key="album"]');
     await a.waitForFunction(() => document.querySelector('#section-nav .nav-item[data-key="album"] .nav-badge')?.textContent === '', { timeout: 6000 })
       .catch(async () => problems.push(`Zahl bleibt nach dem Ansehen: ${JSON.stringify(await badge(a))}`));
@@ -174,28 +175,27 @@ try {
     if (await a.$$eval('#adventsalbum .album-new', (x) => x.length) !== 0) problems.push('„neu“ nach dem Ansehen noch da');
   });
 
-  await step('Desktop: Leiste rechts mit Beschriftung bei Fokus, aktueller Abschnitt markiert; Organisator:in ebenso', async () => {
+  await step('Breit: dasselbe Menü rechts unter der Kopfzeile, beschriftet, aktueller Abschnitt markiert; Organisator:in ebenso', async () => {
     const a = pages.Anna;
     await a.setViewport({ width: 1366, height: 900 });
     await a.reload();
     await a.waitForSelector('#section-nav');
-    const vis = await a.evaluate(() => ({
-      toggle: getComputedStyle(document.querySelector('#section-nav .nav-toggle')).display,
-      list: getComputedStyle(document.querySelector('#section-nav .nav-list')).display,
-      right: Math.round(window.innerWidth - document.getElementById('section-nav').getBoundingClientRect().right),
-    }));
-    if (vis.toggle !== 'none' || vis.list !== 'flex' || vis.right > 30) problems.push(`Desktop-Leiste: ${JSON.stringify(vis)}`);
+    if (await a.$eval('#section-nav', (e) => e.getBoundingClientRect().height) !== 0) problems.push('Breit: Menü steht ungefragt offen');
+    await openMenu(a);
+    const vis = await a.evaluate(() => {
+      const m = document.getElementById('main-menu').getBoundingClientRect();
+      return { width: m.width, edge: Math.round(m.right - document.getElementById('menu-toggle').getBoundingClientRect().right), gap: Math.round(m.top - document.getElementById('topbar').getBoundingClientRect().bottom) };
+    });
+    if (vis.width < 300 || vis.width > 480 || Math.abs(vis.edge) > 2 || Math.abs(vis.gap) > 2) problems.push(`Menü breit: ${JSON.stringify(vis)}`);
     await a.click('#section-nav .nav-item[data-key="details"]');
     if (!(await a.$eval('details[data-nav="details"]', (d) => d.open))) problems.push('Menü klappt „Details zur Runde“ nicht auf');
+    await openMenu(a);
     await a.waitForFunction(() => document.querySelector('#section-nav .nav-item[aria-current="true"]'), { timeout: 5000 }).catch(() => problems.push('kein aktueller Abschnitt markiert'));
-    // per Tastatur auf „Adventsalbum“ (Tab vom Menüpunkt davor) – dann gilt :focus-visible
-    await a.evaluate(() => { const b = document.querySelector('#section-nav .nav-item[data-key="album"]'); b.previousElementSibling.focus(); });
-    await a.keyboard.press('Tab');
-    await new Promise((r) => setTimeout(r, 300)); // Einblenden dauert 0,15 s
-    const op = await a.$eval('#section-nav .nav-item[data-key="album"] .nav-label', (e) => getComputedStyle(e).opacity);
-    if (op !== '1') problems.push(`Beschriftung bei Fokus unsichtbar (${op})`);
+    // Beschriftung steht immer da, nicht erst bei Hover oder Fokus
+    const bare = await a.$$eval('#section-nav .nav-item', (b) => b.filter((x) => !(x.querySelector('.nav-label').getBoundingClientRect().width > 20)).map((x) => x.getAttribute('aria-label')));
+    if (bare.length) problems.push(`Menüpunkte ohne sichtbare Beschriftung: ${bare}`);
     if (SHOTS) await a.screenshot({ path: join(SHOTS, 'v32-menue-desktop.png') });
-    await axe(a, 'Sprungmenü (Desktop)');
+    await axe(a, 'Menü (breit)');
     await admin.bringToFront();
     await admin.setViewport({ width: 1366, height: 900 });
     await admin.reload();
@@ -205,11 +205,11 @@ try {
     // Organisator:in: Fotos sind neu, bis die Album-Karte sichtbar war
     await admin.waitForFunction(() => document.querySelector('#section-nav .nav-item[data-key="album"] .nav-badge')?.textContent === '2', { timeout: 10000 })
       .catch(() => problems.push('Verwaltung: keine Zahl am Album'));
-    await axe(admin, 'Sprungmenü Verwaltung');
+    await axe(admin, 'Menü Verwaltung');
     // Startseite: kein Menü
     await admin.goto(`${srv.base}/#`);
     await waitText(admin, 'Wichteln ohne Konto.');
-    if (await admin.$('#section-nav')) problems.push('Menü auf der Startseite');
+    if (await admin.$('#section-nav')) problems.push('Sprungziele auf der Startseite');
   });
 } catch (e) {
   problems.push(`Abbruch: ${e.stack || e.message}`);
