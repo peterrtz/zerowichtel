@@ -210,6 +210,8 @@ try {
     await admin.waitForSelector('form.form');
     await admin.type('input[placeholder^="ZW-"]', srv.organizerCode());
     await admin.type('input[placeholder^="z. B. Familien"]', 'Menürunde');
+    // Kurz vor Heiligabend liegt das vorgeschlagene Datum im Januar, der Anlass wäre „ohne“ und das Album hieße Fotoalbum (2.18)
+    await admin.evaluate(() => { [...document.querySelectorAll('form.form select')].find((x) => x.querySelector('[value=weihnachten]')).value = 'weihnachten'; });
     await admin.$eval('form.form', (f) => f.requestSubmit());
     await admin.waitForSelector('.add-person input');
     for (const n of ['Anna', 'Ben', 'Cleo']) {

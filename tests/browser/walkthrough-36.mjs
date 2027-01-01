@@ -237,6 +237,8 @@ try {
     await admin.waitForSelector('form.form');
     await admin.type('input[placeholder^="ZW-"]', srv.organizerCode());
     await admin.type('input[placeholder^="z. B. Familien"]', 'Familienwichteln');
+    // Kurz vor Heiligabend liegt das vorgeschlagene Datum im Januar, der Anlass wäre „ohne“ und das Album hieße Fotoalbum (2.18)
+    await admin.evaluate(() => { [...document.querySelectorAll('form.form select')].find((x) => x.querySelector('[value=weihnachten]')).value = 'weihnachten'; });
     await admin.$eval('form.form textarea', (x) => { x.value = 'Treffpunkt: 18 Uhr im Wohnzimmer'; x.dispatchEvent(new Event('input', { bubbles: true })); });
     await admin.evaluate(() => document.querySelector('input[name="qmode-create"][value="2"]').click());
     await admin.$eval('form.form', (f) => f.requestSubmit());
