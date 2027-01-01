@@ -22,7 +22,9 @@ export async function deutsch(page) {
       const bar = document.getElementById('topbar');
       if (bar && !bar.contains(el) && el.getBoundingClientRect().top < bar.getBoundingClientRect().bottom) el.scrollIntoView({ block: 'center' });
     });
-    return click(selector, options);
+    await click(selector, options);
+    // Nach dem Auspacken ist die Karte 0,7 s gesperrt (gegen Doppelklicks, 2.17); schneller als jeder Mensch wäre nur der Test
+    if (selector === '.gift') await page.waitForFunction(() => document.querySelector('.reveal-rest')?.inert === false, { polling: 50, timeout: 5000 });
   };
   return page;
 }
