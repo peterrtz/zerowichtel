@@ -274,7 +274,9 @@ export async function renderPerson(root, pctx) {
         : noCode(),
       h('details', { class: 'inline-details access-more' },
         h('summary', null, t('Andere Wege und Hinweise')),
-        code ? [codeHints(), h('div', { class: 'share-bar' }, printCode(), renewCode())] : null,
+        code
+          ? [codeHints(), qrSvg(M.recoveryLink(code), { size: 132, label: t('QR-Code zur Wiederherstellung') }), h('div', { class: 'share-bar' }, printCode(), renewCode())]
+          : null,
         h('h3', null, t('Persönlicher Link')),
         linkPart()),
       h('div', { class: 'access-done' },

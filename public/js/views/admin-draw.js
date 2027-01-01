@@ -402,7 +402,8 @@ export async function adminDrawSection({ ctx, data, reload, ready = true }) {
           ? notice(teamMode
             ? tn(pre.active.length, 'Ziehung möglich: {n} Team.', 'Ziehung möglich: {n} Teams beschenken sich im Kreis.')
             : t('Ziehung möglich. Es wird ein einziger großer Kreis gebildet, sofern die Regeln es zulassen.'), 'ok')
-          : notice(pre.reason, 'error'),
+          // Solange noch Antworten kommen können, ist „zu wenige“ kein Fehler, sondern der Normalfall (2.16)
+          : notice(pre.reason, dabei.length < 3 && !deadlinePassed ? 'info' : 'error'),
         ...(pre.warnings ?? []).map((w) => notice(w, 'warn')),
         h('p', { class: 'hint' }, rulesInUse(data.teams, state)),
         h('p', { class: 'hint' }, t('Die Ziehung passiert hier in deinem Browser. Das Ergebnis wird sofort für jede Person einzeln verschlüsselt – du selbst siehst nicht, wer wen beschenkt.')),

@@ -1,5 +1,18 @@
 # Änderungen
 
+## 2.16.0 – 2027-01-01
+
+Das Wichtigste steht jetzt oben. Kein neues Datenbankschema, keine Änderung an Verschlüsselung oder Datenverarbeitung.
+
+- **Ein nächster Schritt:** „Was jetzt?“ nennt genau einen Schritt. „Dein Weg“ steht als eigene Karte weiter unten.
+- **Päckchen zuerst:** Nach der Ziehung steht das Päckchen direkt unter der Überschrift, am Handy ohne Scrollen. Der Haken „Mein Geschenk ist besorgt und verpackt“ steht jetzt bei den Wünschen der beschenkten Person.
+- **Zugang sichern:** „Als Bild speichern“ steht vorn, alle anderen Wege liegen darunter eingeklappt. Mit „Später – erst zusagen“ rückt die Zusage nach oben; der Zugang bleibt als offene Aufgabe stehen.
+- **Verwaltung nach Phase geordnet:** Oben der nächste Schritt mit der passenden Handlung, dann Teilnehmende und Auslosen, nach der Ziehung umgekehrt. Alles andere liegt eingeklappt unter „Werkzeuge“, die ganze Checkliste unter „Alle Schritte“. Jede Person steht in einer Zeile; „Kopieren“ und weitere Aktionen sind im ⋯-Menü.
+- **Menü in der Kopfzeile:** Es ersetzt das schwebende Sprungmenü und die einzelnen Symbole. Darin stehen die Abschnitte der Seite mit Zahlen für Neues, Design, Sprache, Schneefall, Musik und die Erklärung der Verschlüsselung. Nichts schwebt mehr über dem Text.
+- **Startseite:** Braucht man zum Anlegen einen Code, steht „Ziehung ausprobieren“ vorn. Eigene Runden stehen direkt unter der Überschrift.
+- **Barrierefreiheit:** Rahmen von Eingabefeldern (jetzt mindestens 3:1), Platzhaltertexte und goldene Schrift (mindestens 4,5:1) haben genug Kontrast; ein Test rechnet alle Farbpaare. Ausklappbare Zusätze wie „Ideen-Würfel“ stehen nicht mehr in der Farbe für Fehler, „zu wenige Zusagen“ ist vor Ablauf der Frist keine Fehlermeldung mehr. Auf einer angesprungenen Stelle verdeckt die Kopfzeile nichts.
+- **Kleinere Korrekturen:** Die Erklärung der Verschlüsselung folgt einem Sprachwechsel, „Runde angelegt.“ ist übersetzt.
+
 ## 2.15.1 – 2027-01-01
 
 Korrekturen an Aufbau und Abständen nach einer Designkritik. Kein neues Datenbankschema, keine Änderung an Verschlüsselung oder Datenverarbeitung.
