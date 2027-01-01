@@ -107,6 +107,8 @@ const STRIP = 132; // Höhe des Papierstreifens
 
 /** Streifen Geschenkpapier mit Band oben im Bild. */
 function paintPaper(ctx, paper, W) {
+  const css = getComputedStyle(document.documentElement);
+  const color = (name) => css.getPropertyValue(name).trim(); // Farben des Anlasses (2.18)
   const scale = 1.5;
   const size = TILE * scale;
   const cols = 2 * Math.ceil(W / size / 2);
@@ -115,9 +117,9 @@ function paintPaper(ctx, paper, W) {
   ctx.beginPath();
   ctx.rect(0, 0, W, STRIP);
   ctx.clip();
-  ctx.fillStyle = '#26327d';
+  ctx.fillStyle = color('--wrap');
   ctx.fillRect(0, 0, W, STRIP);
-  ctx.strokeStyle = '#9488b3';
+  ctx.strokeStyle = color('--wrap-line');
   ctx.lineWidth = 2;
   ctx.lineCap = 'round';
   for (const c of paperCells(paper, cols, rows)) {
@@ -129,7 +131,7 @@ function paintPaper(ctx, paper, W) {
     ctx.stroke(new Path2D(c.d));
     ctx.restore();
   }
-  ctx.fillStyle = '#f5c9bf';
+  ctx.fillStyle = color('--band');
   ctx.fillRect(0, STRIP / 2 - 15, W, 30);
   ctx.restore();
 }

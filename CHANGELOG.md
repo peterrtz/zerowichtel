@@ -1,5 +1,15 @@
 # Änderungen
 
+## 2.18.0 – 2027-01-01
+
+Wichteln zu weiteren Festen. Kein neues Datenbankschema, keine Änderung an der Verschlüsselung; laufende Runden sehen aus wie bisher.
+
+- **Anlass der Runde:** Weihnachten, Ostern, Sommerfest oder ohne besonderen Anlass. Er bestimmt die Farben von Päckchen und Wiederherstellungsbild und das Zeichen im Siegel: Stern, Ei, Sonne oder Würfel. Das Muster auf dem Papier gehört weiter der Person und bleibt bei jedem Anlass gleich.
+- **Texte passend zum Fest:** Außerhalb von Weihnachten heißt es „Übergabe“ statt „Bescherung“, „Fotoalbum“ statt „Adventsalbum“ und „Lieblingslieder“ statt „Lieblings-Weihnachtslieder“; Adventstürchen und Adventssonntage fehlen dann. Der Ideen-Würfel lässt zu Ostern und zum Sommerfest Handwärmer, Wollsocken und Kuscheldecke weg.
+- **Anlass und Termine schlagen sich gegenseitig vor:** Ein Datum um Ostern wählt „Ostern“, „Ostern“ setzt Ostersonntag samt Fristen. Was du selbst einträgst, bleibt stehen. Ab 45 Tagen vor Ostern steht Ostern beim Anlegen schon da.
+- **Nachträglich änderbar** unter „Runde bearbeiten“, auch bei Runden, die vor 2.18 angelegt wurden.
+- **Datenschutz:** Der Anlass steht verschlüsselt in den Angaben der Runde und ändert deren Länge nicht. Der Server kennt wie bisher nur das Datum.
+
 ## 2.17.0 – 2027-01-01
 
 Ein eigenes Gesicht. Kein neues Datenbankschema, keine Änderung an Verschlüsselung oder Datenübertragung.

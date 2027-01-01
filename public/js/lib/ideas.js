@@ -6,9 +6,11 @@
 import { lang } from './i18n.js';
 import { cryptoRandomInt } from './draw.js';
 import { api } from './api.js';
+import { isWarm } from './occasions.js';
 
 /** Ideen nach Preisklasse (Obergrenze in Euro). Eine Idee passt in ihre Klasse und alle teureren. */
 // Jeder Eintrag: [deutsch, englisch, Mindestalter, Höchstalter (null = ohne)]. Kein Alkohol in der Standardliste.
+// 'kalt' am Ende: nicht zu Ostern und zum Sommerfest (2.18).
 export const IDEAS = [
   [5, [
     ['Ein Päckchen Lieblingstee mit selbst geschriebenem Etikett', 'A pack of favourite tea with a hand-written label', 10, null],
@@ -25,7 +27,7 @@ export const IDEAS = [
     ['Eine Gewürzmischung aus dem Feinkostladen', 'A spice blend from the deli', 16, null],
     ['Eine Taschenlampe oder Stirnlampe', 'A torch or head torch', 6, null],
     ['Ein Ableger einer robusten Zimmerpflanze im Topf', 'A cutting of a hardy houseplant in a pot', 10, null],
-    ['Handwärmer zum Wiederverwenden', 'Reusable hand warmers', 6, null],
+    ['Handwärmer zum Wiederverwenden', 'Reusable hand warmers', 6, null, 'kalt'],
     ['Ein kleines Bastelset', 'A small craft kit', 5, 12],
   ]],
   [20, [
@@ -38,7 +40,7 @@ export const IDEAS = [
     ['Ein Kinderbuch zum Vorlesen oder Selberlesen', 'A children’s book to read aloud or alone', 3, 10],
   ]],
   [30, [
-    ['Kuschelige Wollsocken oder ein Schal', 'Cosy wool socks or a scarf', 0, null],
+    ['Kuschelige Wollsocken oder ein Schal', 'Cosy wool socks or a scarf', 0, null, 'kalt'],
     ['Ein Kochbuch zu einer Küche, die die Person mag', 'A cookbook for a cuisine the person loves', 14, null],
     ['Eine Powerbank', 'A power bank', 10, null],
     ['Ein Workshop-Gutschein im Ort (Töpfern, Brot backen …)', 'A local workshop voucher (pottery, bread baking …)', 12, null],
@@ -47,7 +49,7 @@ export const IDEAS = [
   ]],
   [50, [
     ['Kopfhörer für unterwegs', 'Headphones for on the go', 8, null],
-    ['Eine Kuscheldecke', 'A cosy blanket', 0, null],
+    ['Eine Kuscheldecke', 'A cosy blanket', 0, null, 'kalt'],
     ['Konzert- oder Theaterkarten', 'Concert or theatre tickets', 12, null],
     ['Ein Spiel, das schon lange auf der Wunschliste steht', 'A game that has been on the wish list for ages', 6, null],
     ['Ein gemeinsamer Ausflug als Gutschein', 'A joint day out as a voucher', 0, null],
@@ -124,7 +126,7 @@ export function ideasFor(budget, classes = active) {
 
 /** Zufälliger Vorschlag als { text, minAge, maxAge } (nicht derselbe wie zuletzt); null, wenn keiner passt. */
 export function rollIdeaItem(budget, last = null, rnd = cryptoRandomInt, classes = active, age = null) {
-  const list = ideasFor(budget, classes).filter((e) => fitsAge(e, age)).map((e) => ({ text: pick(e), minAge: e[2] ?? 0, maxAge: e[3] ?? null }));
+  const list = ideasFor(budget, classes).filter((e) => fitsAge(e, age) && !(e[4] === 'kalt' && isWarm())).map((e) => ({ text: pick(e), minAge: e[2] ?? 0, maxAge: e[3] ?? null }));
   if (!list.length) return null;
   if (list.length < 2) return list[0];
   let item;

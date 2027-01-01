@@ -2,6 +2,7 @@
 import { h, add, clear, toast, actionButton } from '../lib/dom.js';
 import * as P from '../lib/photos.js';
 import { adventSundays, dayKey } from '../lib/photos.js';
+import { isChristmas } from '../lib/occasions.js';
 import { buildAlbumPdf, LAYOUTS, DESIGNS, normalizeOptions, COVER_TEXT_MAX } from '../lib/album-pdf.js';
 import { nowSec, formatDate } from '../lib/dates.js';
 import { t, tn, lang } from '../lib/i18n.js';
@@ -27,7 +28,7 @@ function groupByDay(items) {
 
 function dayLabel(key, items, eventDate) {
   const [y] = key.split('-').map(Number);
-  const advent = adventSundays(y).get(key);
+  const advent = isChristmas() ? adventSundays(y).get(key) : null;
   const extra = [];
   if (advent) extra.push(t('{n}. Advent', { n: advent }));
   if (eventDate && dayKey(eventDate) === key) extra.push(t('Bescherung'));

@@ -5,6 +5,7 @@ import { h, add, errorBox, field, actionButton, currentPage } from '../lib/dom.j
 import * as M from '../lib/model.js';
 import { x25519Supported } from '../lib/crypto.js';
 import { saveLink, listLinks } from '../lib/store.js';
+import { setOccasion } from '../lib/occasions.js';
 import { t, tn } from '../lib/i18n.js';
 import { page, card, mount, setTitle, loading, notice, roundHeader, factList, md } from './common.js';
 import { heroStrip } from './gift.js';
@@ -30,6 +31,7 @@ export async function renderJoin(root, jctx, { onJoined }) {
   }
 
   const { round, meta, free } = data;
+  setOccasion(meta.occasion);
   setTitle(meta.title);
   const supported = await x25519Supported();
   if (left()) return;

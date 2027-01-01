@@ -21,6 +21,7 @@ import { initMenu, closeMenu } from './views/section-nav.js';
 import { initCryptoInfo } from './views/crypto-info.js';
 import { initFooterDonation, initFooterSource } from './lib/donation.js';
 import { t, lang, setLang, applyStatic } from './lib/i18n.js';
+import { setOccasion } from './lib/occasions.js';
 
 const root = document.getElementById('app');
 
@@ -28,6 +29,7 @@ async function route() {
   markNavigation();
   clearAlerts();
   closeMenu();
+  setOccasion(null); // die Ansicht einer Runde setzt ihren Anlass, sobald sie ihn kennt
   const hash = location.hash;
   const link = parseFragment(hash);
   try {

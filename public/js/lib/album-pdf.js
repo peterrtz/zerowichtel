@@ -6,6 +6,7 @@
 // Wählbar: 5 Layouts, 5 Designs, Hoch- oder Querformat, Titelblatt mit Titel, Untertitel, Text und Titelfoto.
 import { PdfDoc, A4, A4_QUER, deflate } from './pdf.js';
 import { fitSize, adventSundays, dayKey } from './photos.js';
+import { isChristmas } from './occasions.js';
 import { formatDate } from './dates.js';
 import { t, tn } from './i18n.js';
 
@@ -204,7 +205,7 @@ function background(D, P, seed, cover = false) {
 
 function dayLabel(ts, eventDate) {
   const k = dayKey(ts);
-  const advent = adventSundays(new Date(ts * 1000).getFullYear()).get(k);
+  const advent = isChristmas() ? adventSundays(new Date(ts * 1000).getFullYear()).get(k) : null;
   return [formatDate(ts), advent ? t('{n}. Advent', { n: advent }) : null, eventDate && dayKey(eventDate) === k ? t('Bescherung') : null].filter(Boolean).join(' · ');
 }
 

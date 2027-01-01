@@ -1,7 +1,8 @@
 // Geschenkpapier, Päckchen und Auspacken (2.17). Farben und Maße: app.css, Abschnitt 2.17.
-import { h, svg, reducedMotion } from '../lib/dom.js';
+import { h, svg, field, reducedMotion } from '../lib/dom.js';
 import { t } from '../lib/i18n.js';
 import { NEUTRAL, TILE, paperCells } from '../lib/pattern.js';
+import { OCCASIONS, occasion } from '../lib/occasions.js';
 
 const COLS = 12;
 const ROWS = 10;
@@ -40,12 +41,15 @@ const WAX = (() => {
   return `M${p.join('L')}Z`;
 })();
 
-export function seal() {
+/** Siegel mit dem Zeichen des Anlasses; ohne Anlass der Würfel. */
+export function seal(occ = occasion()) {
+  const sign = occ ? OCCASIONS[occ].seal : null;
   return svg('svg', { class: 'seal', viewBox: '0 0 100 100', 'aria-hidden': 'true', focusable: 'false' },
     svg('path', { class: 'seal-wax', d: WAX }),
     svg('circle', { class: 'seal-ring', cx: 50, cy: 50, r: 33 }),
-    svg('rect', { class: 'seal-die', x: 33, y: 33, width: 34, height: 34, rx: 9 }),
-    [42, 50, 58].map((c) => svg('circle', { class: 'seal-dot', cx: c, cy: c, r: 3.5 })));
+    sign
+      ? svg('path', { class: 'seal-sign', d: sign })
+      : [svg('rect', { class: 'seal-die', x: 33, y: 33, width: 34, height: 34, rx: 9 }), [42, 50, 58].map((c) => svg('circle', { class: 'seal-dot', cx: c, cy: c, r: 3.5 }))]);
 }
 
 /** Päckchen mit Band, Siegel und „Nur für …“. */
@@ -60,6 +64,27 @@ export function heroStrip() {
 }
 
 export const paperStrip = (code, cls = 'paper-strip') => h('div', { class: cls, 'aria-hidden': 'true' }, wrapPaper(code, COLS, 4));
+
+/** Auswahl des Anlasses mit Papiermuster: { el, select, set(occ) }. */
+export function occasionField(occ, hint) {
+  const preview = occasionPreview(occ);
+  const select = h('select', null, Object.entries(OCCASIONS).map(([v, o]) => h('option', { value: v, selected: v === occ }, t(o.label))));
+  select.addEventListener('change', () => preview.set(select.value));
+  const el = field(t('Anlass'), select, hint);
+  select.after(preview.el);
+  return { el, select, set: (v) => { select.value = v; preview.set(v); } };
+}
+
+/** Streifen Papier mit Band und Siegel; set(occ) wechselt Farben und Zeichen. */
+function occasionPreview(occ) {
+  const el = h('div', { class: 'occasion-preview', 'aria-hidden': 'true' });
+  const set = (v) => {
+    el.dataset.occasion = v;
+    el.replaceChildren(wrapPaper(NEUTRAL, COLS, 4), h('span', { class: 'tape' }), h('span', { class: 'parcel-ribbon' }), seal(v));
+  };
+  set(occ);
+  return { el, set };
+}
 
 /** Kleine Päckchen mit neutralem Papier: Die Verwaltung kennt die Schlüssel der anderen nicht. */
 export function parcels(n) {

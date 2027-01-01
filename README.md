@@ -7,7 +7,7 @@ Wichteln und Schrottwichteln ohne Konto – als PWA, Ende-zu-Ende-verschlüsselt
 - Die Ziehung läuft im Browser der Organisator:in; jede Zuordnung wird sofort für die jeweilige Person versiegelt.
 - Jede Runde wird spätestens 14 Tage nach dem Wichteldatum endgültig gelöscht.
 
-Version 2.17.0 · Lizenz: [EUPL-1.2](LICENSE)
+Version 2.18.0 · Lizenz: [EUPL-1.2](LICENSE)
 
 Weitere Dokumente: [Installation (Docker + Caddy)](docs/INSTALL-DOCKER-CADDY.md) · [Ohne Docker](docs/INSTALL-OHNE-DOCKER.md) · [Server-Aufbau und API](docs/SERVER.md) · [Sicherheit](docs/SECURITY.md) · [Verarbeitungsverzeichnis und TOM (Entwurf)](docs/DATENSCHUTZ-VVT.md) · [Änderungen](CHANGELOG.md)
 
@@ -25,6 +25,7 @@ Weitere Dokumente: [Installation (Docker + Caddy)](docs/INSTALL-DOCKER-CADDY.md)
 | 2.0 | Server in Node.js (ohne npm-Pakete), gleiche API, Datenübernahme in beide Richtungen geprüft | fertig |
 | 2.3 | Gruppenlink (optional), Checkliste, „Was jetzt?“, Zeitleiste, Einladungskarten, Steckbrief, Tracking-Bereinigung, Päckchen, Rätselhinweise, Raten/Auflösen/Danke, Countdown/Schnee, Ideen-Würfel, Probelauf, englische Oberfläche | fertig |
 | 2.5 | Team-Wichteln: Teams beschenken Teams, Teamwahl durch Teilnehmende, gemeinsamer Team-Wunschzettel; Update- und Rückweg-Test gegen 2.4.0-Daten; Sicherheitsreview R2 | fertig |
+| 2.18.0 | Anlass der Runde: Weihnachten, Ostern, Sommerfest oder ohne, mit eigenen Farben, Siegelzeichen und Texten; nach Datum vorgeschlagen, Ende-zu-Ende-verschlüsselt | fertig |
 | 2.17.0 | Neues Aussehen: Geschenkpapier aus dem eigenen Schlüssel, Auspacken vom Tipppunkt aus, Nachtblau und Rosa statt Rot und Grün, eigene Schrift ohne Datenspur, neues Logo; Schneefall entfällt | fertig |
 | 2.16.0 | Ein nächster Schritt statt langer Listen: Päckchen ohne Scrollen sichtbar, Zusage weiter oben, Verwaltung nach Phase geordnet, Menü in der Kopfzeile, „Ziehung ausprobieren“ vorn auf der Startseite, wenn ein Code nötig ist; kräftigere Feldrahmen | fertig |
 | 2.15.1 | Kleine Korrekturen an Aufbau und Abständen: Päckchen steht bis zum Auspacken allein, ein Hauptknopf in der Wichtelpost, Checkliste und Knöpfe auf schmalen Geräten | fertig |
@@ -204,6 +205,7 @@ public/                    die PWA
   js/lib/crypto.js         WebCrypto: AES-GCM, HKDF, X25519-Versiegelung, Wiederherstellungscode
   js/lib/padding.js        feste Größen je Feldart vor dem Verschlüsseln
   js/lib/pattern.js        Geschenkpapier aus dem persönlichen Schlüssel (Ableitung nicht mehr ändern)
+  js/lib/occasions.js      Anlass der Runde: Siegelzeichen, Terminvorschläge, Texte ohne Weihnachten
   js/lib/draw.js           Ziehungsalgorithmus
   js/lib/rules.js          Schrottwichteln: Aktionen, Vorlagen, Validierung, Würfel
   js/lib/model.js          Fachlogik: verschlüsselt alles, bevor es den Server erreicht

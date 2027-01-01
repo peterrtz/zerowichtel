@@ -6,6 +6,8 @@ import { h, add, field, toast, errorBox, actionButton, currentPage } from '../li
 import * as M from '../lib/model.js';
 import { saveLink, removeLink, findLink, updateLink, listLinks } from '../lib/store.js';
 import { shareBar, shareText, copyText } from '../lib/share.js';
+import { readOccasion, setOccasion } from '../lib/occasions.js';
+import { occasionField } from './gift.js';
 import { toDateInput, deadlineFromInput, eventFromInput, formatDate, nowSec } from '../lib/dates.js';
 import { markdownEditor } from '../lib/editor.js';
 import { t, tn } from '../lib/i18n.js';
@@ -115,6 +117,7 @@ export async function renderAdmin(root, ctx) {
   // bis dort „gesichert“ bestätigt ist.
   const confirmed = known ? (known.confirmed ?? false) : true;
   saveLink({ ...(known || {}), kind: 'a', roundId: ctx.roundId, fragment, title: meta.title, eventDate: round.eventDate, confirmed });
+  setOccasion(meta.occasion);
   setTitle(meta.title);
   const reload = () => (left() ? undefined : renderAdmin(root, ctx));
   const questionsOpen = questions.filter((q) => !q.answer && !q.broken).length;
@@ -414,6 +417,10 @@ function editSection(ctx, round, meta, reload, emailAvailable = false) {
   title.value = meta.title;
   const budget = h('input', { type: 'number', min: 0, max: M.LIMITS.budgetMax, step: 1 });
   budget.value = meta.budget ?? '';
+  // Runden von vor 2.18 haben keinen Anlass und sehen aus wie bisher, bis hier einer gewählt wird
+  const occ = occasionField(readOccasion(meta.occasion) ?? 'weihnachten', t('Bestimmt Farben, Siegel und Texte. Der Server erfährt ihn nicht.'));
+  let occasion = meta.occasion;
+  occ.select.addEventListener('change', () => { occasion = occ.select.value; });
   const greeting = markdownEditor({ value: meta.greeting, maxLength: M.LIMITS.greeting, label: t('Begrüßung') });
   const rsvp = h('input', { type: 'date', disabled: !open });
   const wish = h('input', { type: 'date', disabled: !open });
@@ -430,7 +437,7 @@ function editSection(ctx, round, meta, reload, emailAvailable = false) {
     h('option', { value: 'en', selected: round.lang === 'en' }, 'English'));
 
   const save = actionButton(t('Änderungen speichern'), async () => {
-    const changes = { meta: { ...meta, title: title.value, greeting: greeting.textarea.value, budget: budget.value === '' ? null : budget.value } };
+    const changes = { meta: { ...meta, title: title.value, greeting: greeting.textarea.value, budget: budget.value === '' ? null : budget.value, occasion } };
     if (rules) changes.meta.rules = rules.get();
     if (emailAvailable) {
       if (round.emailEnabled && !emailOn.checked && !confirm(t('E-Mail-Modus ausschalten? Alle hinterlegten Adressen dieser Runde werden sofort gelöscht.'))) return;
@@ -457,6 +464,7 @@ function editSection(ctx, round, meta, reload, emailAvailable = false) {
   return card(t('Runde bearbeiten'),
     field(t('Titel'), title),
     h('div', { class: 'field' }, h('label', null, t('Begrüßung und Beschreibung')), greeting.el),
+    occ.el,
     field(t('Betragslimit in €'), budget, t('Leer = kein Limit.')),
     field(t('Antwortfrist'), rsvp),
     round.mode === 'wichteln' ? field(t('Wunschfrist'), wish) : null,

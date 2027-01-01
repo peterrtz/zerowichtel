@@ -3,6 +3,7 @@
 
 import { h, add, clear } from '../lib/dom.js';
 import { t, tn } from '../lib/i18n.js';
+import { isChristmas } from '../lib/occasions.js';
 import { calendarDaysUntil, formatDate, euro } from '../lib/dates.js';
 import { rollIdeaItem, adventTip, loadIdeas, AGE_GROUPS } from '../lib/ideas.js';
 import { parcel, revealedCard, unwrapAnimation } from './gift.js';
@@ -19,7 +20,7 @@ export function countdownLine(round, now = new Date()) {
     : wichteln
       ? tn(days, 'Noch {n} Tag bis zur Bescherung.', 'Noch {n} Tage bis zur Bescherung.')
       : tn(days, 'Noch {n} Tag bis zum Spieleabend.', 'Noch {n} Tage bis zum Spieleabend.');
-  const advent = now.getMonth() === 11 && now.getDate() <= 24 ? now.getDate() : null;
+  const advent = isChristmas() && now.getMonth() === 11 && now.getDate() <= 24 ? now.getDate() : null;
   return h('div', { class: 'countdown' },
     h('p', { class: 'countdown-line' }, h('strong', null, text), days === 0 ? null : ` ${formatDate(round.eventDate)}`),
     advent

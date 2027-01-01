@@ -7,12 +7,13 @@ import { toDateInput, deadlineFromInput, eventFromInput, formatDate, nowSec } fr
 import { markdownEditor } from '../lib/editor.js';
 import { page, card, mount, setTitle, loading } from './common.js';
 import { rulesEditor } from './rules-editor.js';
+import { occasionField } from './gift.js';
+import { occasionFor, nextDate, suggestedDate } from '../lib/occasions.js';
 import { t } from '../lib/i18n.js';
 
-function defaults() {
-  const now = new Date();
-  let ev = new Date(now.getFullYear(), 11, 24, 12);
-  if (ev.getTime() - now.getTime() < 10 * 86400000) ev = new Date(now.getTime() + 30 * 86400000);
+/** Fristen passend zum Wichteldatum (Date); ohne Datum bleiben die Felder leer. */
+function datesFor(ev) {
+  if (!ev) return {};
   const day = 86400;
   const e = Math.floor(ev.getTime() / 1000);
   return {
@@ -33,7 +34,6 @@ export async function renderCreate(root, prefillCode = '') {
     return;
   }
 
-  const d = defaults();
   const code = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'ZW-XXXX-XXXX-XXXX-XXXX', required: true });
   if (/^ZW-[A-Z0-9-]{16,24}$/i.test(prefillCode)) {
     code.value = prefillCode.toUpperCase();
@@ -51,9 +51,19 @@ export async function renderCreate(root, prefillCode = '') {
   const rsvp = h('input', { type: 'date', required: true });
   const wish = h('input', { type: 'date', required: true });
   const event = h('input', { type: 'date', required: true });
-  rsvp.value = toDateInput(d.rsvp);
-  wish.value = toDateInput(d.wish);
-  event.value = toDateInput(d.event);
+  // Anlass und Termine schlagen sich gegenseitig vor, bis man sie selbst ändert (2.18)
+  const first = suggestedDate();
+  const occ = occasionField(occasionFor(first), t('Bestimmt Farben, Siegel und Texte. Solange du die Termine nicht änderst, schlägt er passende vor. Der Server erfährt ihn nicht.'));
+  let ownOccasion = false;
+  let ownDates = false;
+  const setDates = (d) => {
+    rsvp.value = toDateInput(d.rsvp);
+    wish.value = toDateInput(d.wish);
+    event.value = toDateInput(d.event);
+    // wie von Hand eingetragen: hebt eine Fehlermarkierung auf
+    for (const el of [rsvp, wish, event]) if (el.value) el.dispatchEvent(new Event('input'));
+  };
+  setDates(datesFor(first));
   const delInfo = h('p', { class: 'hint' });
 
   const modeWichteln = h('input', { type: 'radio', name: 'mode', value: 'wichteln', checked: true });
@@ -78,6 +88,15 @@ export async function renderCreate(root, prefillCode = '') {
   };
   [modeWichteln, modeSchrott, event].forEach((el) => el.addEventListener('change', sync));
   modeSchrott.addEventListener('change', () => { if (budget.value === '30') budget.value = '0'; });
+  occ.select.addEventListener('change', () => {
+    ownOccasion = true;
+    if (!ownDates) { setDates(datesFor(nextDate(occ.select.value))); sync(); }
+  });
+  [rsvp, wish, event].forEach((el) => el.addEventListener('change', () => { ownDates = true; }));
+  event.addEventListener('change', () => {
+    const at = eventFromInput(event.value);
+    if (!ownOccasion && at) occ.set(occasionFor(new Date(at * 1000)));
+  });
   sync();
 
   const emailOn = h('input', { type: 'checkbox' });
@@ -142,10 +161,11 @@ export async function renderCreate(root, prefillCode = '') {
         h('div', { class: 'input-suffix' }, Object.assign(budget, { id: 'budget' }), h('span', null, '€')), budgetHint),
     ),
     rulesCard,
-    card(t('Termine'),
+    card(t('Anlass und Termine'),
+      occ.el,
       field(t('Antwortfrist'), rsvp, t('Bis dahin sagen alle zu oder ab.')),
       wishField,
-      field(t('Wichteldatum'), event, t('Tag der Bescherung bzw. des Würfelspiels.')),
+      field(t('Wichteldatum'), event, t('Der Tag, an dem ihr die Geschenke übergebt oder würfelt.')),
       delInfo,
     ),
     emailCard,
@@ -187,7 +207,7 @@ export async function renderCreate(root, prefillCode = '') {
       const ctx = await createRound({
         organizerCode: code.value.trim(),
         mode,
-        meta: { title: title.value, greeting: greeting.textarea.value, budget: budget.value === '' ? null : budget.value, rules: rulesValue },
+        meta: { title: title.value, greeting: greeting.textarea.value, budget: budget.value === '' ? null : budget.value, rules: rulesValue, occasion: occ.select.value },
         rsvpDeadline: r,
         wishDeadline: w,
         eventDate: e,

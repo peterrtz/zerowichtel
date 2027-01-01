@@ -22,6 +22,7 @@ const SHELL = [
   'js/lib/analog-round.js',
   'js/lib/questions.js',
   'js/lib/mixtape.js',
+  'js/lib/occasions.js',
   'js/lib/donation.js',
   'js/lib/photos.js',
   'js/lib/pattern.js',

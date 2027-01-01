@@ -10,7 +10,7 @@ const file = (rel) => fileURLToPath(new URL(rel, dir));
 const year = new Date().getFullYear();
 // Zweistellige Adventstage: axe bewertet den Kontrast einzelner Zeichen nicht, am 1.–9. bliebe ein Fehler unbemerkt.
 const days = process.argv.slice(2).length ? process.argv.slice(2) : [`${year}-12-10`, `${year}-12-24`, `${year}-07-15`];
-const RUNS = ['walkthrough-25.mjs', 'walkthrough-34.mjs', 'walkthrough-35.mjs', 'walkthrough-36.mjs', 'walkthrough-37.mjs', 'walkthrough-38.mjs', 'a11y.mjs'];
+const RUNS = ['walkthrough-25.mjs', 'walkthrough-34.mjs', 'walkthrough-35.mjs', 'walkthrough-36.mjs', 'walkthrough-37.mjs', 'walkthrough-38.mjs', 'walkthrough-39.mjs', 'a11y.mjs'];
 let failed = 0;
 for (const day of days) {
   const offset = Date.parse(`${day}T09:00:00`) - Date.now();

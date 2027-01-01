@@ -6,6 +6,7 @@
 // Rechtstexte (Impressum, Datenschutz, Barrierefreiheit) bleiben deutsch – sie sind nur so verbindlich.
 
 import { EN, EN_PATTERNS } from './en.js';
+import { neutralText } from './occasions.js';
 
 const KEY = 'zw.lang';
 export const LANGS = ['de', 'en'];
@@ -51,9 +52,9 @@ export function setLang(l) {
 }
 
 export function t(text, params) {
-  let out = text;
+  let out = neutralText(text); // je nach Anlass der Runde, z. B. „Übergabe“ statt „Bescherung“ (2.18)
   if (current === 'en') {
-    out = EN[text];
+    out = EN[out] ?? EN[text];
     if (out === undefined) {
       const p = EN_PATTERNS.find(([re]) => re.test(text));
       out = p ? text.replace(p[0], p[1]) : text;

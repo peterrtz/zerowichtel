@@ -10,6 +10,7 @@ import { validateMix, readMix } from './mixtape.js';
 import { normalizeRules, defaultRules } from './rules.js';
 import { cleanUrl, cleanTextUrls } from './cleanurl.js';
 import { openAnnouncements } from './announce.js';
+import { readOccasion } from './occasions.js';
 import { t, lang as uiLang } from './i18n.js';
 
 export const LIMITS = { title: 80, greeting: 2000, name: 40, budgetMax: 1000, hint: 300, hints: 5 };
@@ -93,7 +94,7 @@ export function validateMeta(meta) {
       throw new Error(t('Betragslimit bitte als ganze Zahl von 0 bis {max} €.', { max: LIMITS.budgetMax }));
     }
   }
-  return { v: 1, title, greeting, budget, rules: meta.rules ? normalizeRules(meta.rules) : null };
+  return { v: 1, title, greeting, budget, rules: meta.rules ? normalizeRules(meta.rules) : null, ...(readOccasion(meta.occasion) ? { occasion: meta.occasion } : {}) };
 }
 
 export function validateName(name) {

@@ -3,6 +3,7 @@ import * as M from '../lib/model.js';
 import { saveLink, removeLink, findLink, updateLink } from '../lib/store.js';
 import { shareBar } from '../lib/share.js';
 import { relative, nowSec, formatDate, euro, calendarDaysUntil } from '../lib/dates.js';
+import { setOccasion } from '../lib/occasions.js';
 import { t, tn } from '../lib/i18n.js';
 import { page, card, chip, mount, setTitle, loading, notice, roundHeader, factList, md, printRecovery, qrSvg, codeView, calendarButton, personTimeline, fold } from './common.js';
 import { personDrawSection } from './person-draw.js';
@@ -203,6 +204,7 @@ export async function renderPerson(root, pctx) {
   // (gespeichert, geteilt, per QR-Code vom anderen Gerät) – er ist also gesichert. Nachgefragt wird nur auf dem Gerät,
   // auf dem die Einladung angenommen wurde, bis dort „gesichert“ bestätigt ist.
   saveLink({ ...(known || { confirmed: true }), ...key, fragment, title: meta.title, who: name, eventDate: round.eventDate });
+  setOccasion(meta.occasion);
   setTitle(meta.title);
   const reload = () => (left() ? undefined : renderPerson(root, pctx));
   const stored = findLink(key);

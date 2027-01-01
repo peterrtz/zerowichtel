@@ -41,6 +41,9 @@
   --band-ink: #151935;
   --band-focus: #0a66c2;
   --seal: #a61c50;
+  --seal-ring: #8a1341;
+  --gift-name: #26327d;
+  --band-edge: transparent; /* Kante am Band, wo es sich vom Papier zu wenig abhebt */
   --radius: 12px;
   --radius-s: 8px;
   --shadow: 0 1px 2px rgb(21 25 53 / .08), 0 10px 24px -14px rgb(21 25 53 / .35);
@@ -1100,12 +1103,29 @@ details.card-fold.card-danger > summary > h2 { color: inherit; }
 .hero-more .lead { margin-top: 0; }
 @media (max-width: 560px) { .hero-actions .btn { flex: 1 1 100%; } }
 
+/* ---------- 2.18: Farben je Anlass (lib/occasions.js). Am Dokument für die ganze Seite, am Element für das Muster ---------- */
+
+[data-occasion] {
+  --wrap: #26327d; --wrap-line: #9488b3; --band: #f5c9bf; --seal: #a61c50; --seal-ring: #8a1341; --gift-name: #26327d; --band-edge: transparent;
+}
+[data-occasion="ostern"] {
+  --wrap: #f5bd1f; --wrap-line: #8a5a00; --band: #fff8ea; --seal: #5b3a91; --seal-ring: #472b76; --gift-name: #5b3a91; --band-edge: #8a5a00;
+}
+[data-occasion="sommer"] {
+  --wrap: #0b6b76; --wrap-line: #79c4c1; --band: #ffedbd; --seal: #b93a1c; --seal-ring: #96290f; --gift-name: #0b6b76; --band-edge: transparent;
+}
+.occasion-preview { position: relative; height: 84px; margin-top: 10px; overflow: hidden; border-radius: var(--radius-s); }
+.occasion-preview .tape { position: absolute; left: 0; right: 0; top: 30px; height: 24px; }
+.occasion-preview .parcel-ribbon { right: 46px; width: 24px; }
+.occasion-preview .seal { --seal-size: 66px; right: 25px; }
+
 /* ---------- 2.17: Geschenkpapier, Päckchen, Siegel (views/gift.js) ---------- */
 
 .wrap { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .wrap .bg { fill: var(--wrap); }
 .wrap .ln { stroke: var(--wrap-line); stroke-width: 2; fill: none; stroke-linecap: round; }
-.seal-wax { fill: var(--seal); } .seal-ring { fill: none; stroke: #8a1341; stroke-width: 2; }
+.seal-wax { fill: var(--seal); } .seal-ring { fill: none; stroke: var(--seal-ring); stroke-width: 2; }
+.seal-sign { fill: none; stroke: var(--band); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
 .seal-die { fill: none; stroke: var(--band); stroke-width: 3.4; } .seal-dot { fill: var(--band); }
 
 .parcel {
@@ -1114,9 +1134,10 @@ details.card-fold.card-danger > summary > h2 { color: inherit; }
   overflow: hidden; border-radius: var(--radius-s); background: var(--wrap); box-shadow: var(--shadow);
 }
 .parcel-band { grid-row: 2; position: relative; display: block; align-content: center; min-height: 74px; padding: 12px 126px 12px 18px; background: var(--band); color: var(--band-ink); }
+.parcel-band, .tape { box-shadow: inset 0 2px var(--band-edge), inset 0 -2px var(--band-edge); }
 .parcel-band small { display: block; font-size: var(--t-s); line-height: 1.3; }
 .parcel-band b { display: block; font-size: var(--t-l); line-height: 1.2; letter-spacing: -.01em; overflow-wrap: anywhere; }
-.parcel-ribbon { position: absolute; top: 0; bottom: 0; right: var(--rib-x); width: var(--rib); background: var(--band); }
+.parcel-ribbon { position: absolute; top: 0; bottom: 0; right: var(--rib-x); width: var(--rib); background: var(--band); box-shadow: inset 2px 0 var(--band-edge), inset -2px 0 var(--band-edge); }
 .seal { position: absolute; right: calc(var(--rib-x) + (var(--rib) - var(--seal-size)) / 2); top: 50%; width: var(--seal-size); height: var(--seal-size); margin-top: calc(var(--seal-size) / -2); }
 @media (max-width: 360px) {
   .parcel { --rib: 26px; --rib-x: 38px; --seal-size: 78px; }
@@ -1139,14 +1160,15 @@ details.card-fold.card-danger > summary > h2 { color: inherit; }
 .reveal-band p { margin: 0; }
 .reveal-head { margin: 0; font-size: var(--t-m); font-weight: 400; line-height: 1.4; letter-spacing: 0; hyphens: none; }
 .reveal-head:focus-visible { outline: 3px solid var(--band-focus); outline-offset: 6px; }
-.reveal-name { display: block; margin: 2px 0 10px -.04em; color: var(--wrap); font-weight: 800; font-size: var(--t-xl); line-height: 1.02; letter-spacing: -.035em; hyphens: none; overflow-wrap: break-word; text-wrap: balance; }
+.reveal-name { display: block; margin: 2px 0 10px -.04em; color: var(--gift-name); font-weight: 800; font-size: var(--t-xl); line-height: 1.02; letter-spacing: -.035em; hyphens: none; overflow-wrap: break-word; text-wrap: balance; }
 .reveal-rest { padding: 20px 18px 18px; }
 .unwrap-layer { position: absolute; inset: 0 0 auto; z-index: 2; pointer-events: none; }
 .unwrap-layer .parcel { background: none; box-shadow: none; }
 
 .hero-strip { position: relative; height: 128px; margin: -16px -16px 8px; overflow: hidden; }
 .hero-strip .parcel-ribbon { right: 61px; width: 30px; }
-.hero-strip .tape { position: absolute; left: 0; right: 0; top: 49px; height: 30px; background: var(--band); }
+.tape { background: var(--band); }
+.hero-strip .tape { position: absolute; left: 0; right: 0; top: 49px; height: 30px; }
 .hero-strip .seal { --seal-size: 90px; right: 31px; }
 @media (min-width: 720px) { .hero-strip { border-radius: 0 0 var(--radius) var(--radius); } }
 
@@ -1162,7 +1184,7 @@ details.card-fold.card-danger > summary > h2 { color: inherit; }
 
 /* Hochkontrast: kein Muster, klare Kanten in Systemfarben */
 @media (forced-colors: active) {
-  .wrap, .parcel-ribbon, .reveal-strip, .hero-strip, .unwrap-layer, .paper-strip, .parcels { display: none; }
+  .wrap, .parcel-ribbon, .reveal-strip, .hero-strip, .occasion-preview, .unwrap-layer, .paper-strip, .parcels { display: none; }
   .parcel { border: 2px solid ButtonText; grid-template-rows: 24px auto 24px; box-shadow: none; }
   .parcel-band { border-block: 1px solid ButtonText; }
   .seal { forced-color-adjust: none; }

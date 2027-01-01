@@ -30,7 +30,7 @@ test('Farbvariablen: Kontraste in hell und dunkel', () => {
     ['btn-ink', 'btn', 4.5], ['btn-ink', 'btn-hover', 4.5], ['btn', 'paper', 3], ['mark-ink', 'mark', 4.5], ['paper', 'mark', 4.5], ['paper', 'err', 4.5],
     ['white', 'mine', 4.5],
     // Päckchen, in beiden Designs gleich
-    ['band-ink', 'band', 4.5], ['wrap', 'band', 4.5], ['band-focus', 'band', 3], ['wrap-line', 'wrap', 3], ['seal', 'band', 3], ['band', 'wrap', 3],
+    ['band-ink', 'band', 4.5], ['gift-name', 'band', 4.5], ['band-focus', 'band', 3], ['wrap-line', 'wrap', 3], ['seal', 'band', 3], ['band', 'wrap', 3],
   ];
   const bad = [];
   themes.forEach((own, i) => {
@@ -42,4 +42,20 @@ test('Farbvariablen: Kontraste in hell und dunkel', () => {
     }
   });
   assert.deepEqual(bad, []);
+});
+
+test('Anlässe (2.18): Kontraste am Päckchen, jeder Anlass mit allen Farben', () => {
+  const sets = [...css.matchAll(/\n\[data-occasion(?:="(\w+)")?\] \{([^}]*)\}/g)].map((m) => [m[1] ?? 'Vorgabe', Object.fromEntries([...m[2].matchAll(/--([\w-]+):\s*(#[0-9a-f]{6}|transparent)/g)].map((x) => [x[1], x[2]]))]);
+  assert.deepEqual(sets.map(([n]) => n), ['Vorgabe', 'ostern', 'sommer']);
+  for (const k of Object.keys(sets[0][1])) if (k !== 'band-edge') assert.equal(sets[0][1][k], themes[0][k], `Vorgabe wie ohne Anlass: --${k}`);
+  for (const [name, v] of sets) {
+    assert.deepEqual(Object.keys(v), Object.keys(sets[0][1]), name);
+    const c = { ...themes[0], ...v };
+    for (const [a, b, min] of [['band-ink', 'band', 4.5], ['gift-name', 'band', 4.5], ['band-focus', 'band', 3], ['wrap-line', 'wrap', 3], ['seal', 'band', 3]]) {
+      assert.ok(contrast(c[a], c[b]) >= min, `${name}: --${a} auf --${b} ${contrast(c[a], c[b]).toFixed(2)}:1 statt ${min}:1`);
+    }
+    // Band auf Papier: hebt sich selbst ab oder hat eine Kante, die es tut
+    const edge = c['band-edge'];
+    assert.ok(edge === 'transparent' ? contrast(c.band, c.wrap) >= 3 : contrast(edge, c.band) >= 3 && contrast(edge, c.wrap) >= 3, `${name}: Band auf Papier`);
+  }
 });

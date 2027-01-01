@@ -4,6 +4,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { NEUTRAL_TEXTS, OCCASIONS } from '../public/js/lib/occasions.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -21,6 +22,7 @@ const unescape = (s) => JSON.parse(`"${s.replace(/\\'/g, "'").replace(/"/g, '\\"
 /** Texte, die über Tabellen in t() gelangen. */
 export const EXTRA = [
   'Wichteln', 'Schrottwichteln', 'dabei', 'raus', 'keine Antwort', 'Tipp', 'Auflösung', 'Dankeschön',
+  ...Object.values(OCCASIONS).map((o) => o.label), ...Object.values(NEUTRAL_TEXTS),
   'Kleidergröße', 'Schuhgröße', 'Lieblingsfarben', 'Mag ich', 'Allergien und Unverträglichkeiten',
 ];
 
