@@ -87,11 +87,11 @@ try {
     await p.goto(`${srv.base}/${invites[name]}`);
     await waitText(p, `Hallo ${name}!`);
     await clickText(p, 'Einladung annehmen');
-    await waitText(p, 'Zuerst: Zugang sichern');
+    await waitText(p, 'Zugang sichern');
     await waitText(p, 'Bist du dabei?');
     await clickText(p, 'Ich bin dabei');
     await waitText(p, 'Deine Antwort: dabei');
-    await clickText(p, 'Erledigt, ich habe Link und Code gesichert');
+    await clickText(p, 'Erledigt, mein Zugang ist gesichert');
     pages[name] = p;
   }
 

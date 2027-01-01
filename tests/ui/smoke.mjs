@@ -98,7 +98,7 @@ try {
     setHash(open.getAttribute('href'));
     await until(() => text().includes('Hallo Anna! Du bist eingeladen.'), 'Einladung');
     button('Einladung annehmen').click();
-    await until(() => w.location.hash.startsWith('#p/') && text().includes('Zuerst: Zugang sichern'), 'Personenansicht');
+    await until(() => w.location.hash.startsWith('#p/') && text().includes('Zugang sichern'), 'Personenansicht');
     personFrag = w.location.hash;
     recoveryCode = $('.recovery-code').textContent;
     assert.match(recoveryCode, /^([A-Z2-9]{4}-){7}[A-Z2-9]{4}$/);

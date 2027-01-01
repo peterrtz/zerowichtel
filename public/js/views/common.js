@@ -274,7 +274,6 @@ export function personTimeline(opts) {
   const done = steps.filter((s) => s.done);
   const rest = steps.filter((s) => !s.done);
   return h('div', { class: 'tl-own' },
-    h('h3', null, t('Dein Weg')),
     done.length
       ? h('details', { class: 'tl-finished' },
         h('summary', null, h('span', { class: 'tl-check', 'aria-hidden': 'true' }, '✓ '), tn(done.length, '{n} Schritt erledigt', '{n} Schritte erledigt')),

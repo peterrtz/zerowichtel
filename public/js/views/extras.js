@@ -58,6 +58,9 @@ function markRevealed(key) {
  * content: Elemente, die danach sichtbar sind; rest: alles Weitere der Karte (Wünsche, Nachfragen). Solange das Päckchen zu
  * ist, steht es allein – Wünsche darunter würden den Moment vorwegnehmen (2.15.1).
  */
+/** Ist dieses Päckchen auf diesem Gerät schon ausgepackt? */
+export const isRevealed = (key) => revealedSet().has(key);
+
 export function revealBox(key, content, rest = []) {
   const wrap = h('div', { class: 'reveal-wrap' });
   const more = h('div', { class: 'reveal-rest' }, rest);

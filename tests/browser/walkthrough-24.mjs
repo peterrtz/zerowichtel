@@ -143,7 +143,7 @@ try {
     await person.type(`#${nameId}`, 'Ada');
     await clickText(person, 'Mich eintragen');
     await waitText(person, 'Du bist eingetragen und dabei.');
-    expectedCode = await person.$eval('.recovery .recovery-code', (e) => e.textContent.replace(/[\s-]/g, '').toUpperCase());
+    expectedCode = await person.$eval('.card-attention .recovery-code', (e) => e.textContent.replace(/[\s-]/g, '').toUpperCase());
     const cdp = await person.createCDPSession();
     await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dl, browserContextId: person.browserContext().id });
     await clickText(person, 'Als Bild speichern');

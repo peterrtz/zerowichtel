@@ -90,7 +90,7 @@ try {
       await clickText(p, 'Mich eintragen');
       await waitText(p, 'Du bist eingetragen und dabei.');
       await waitText(p, 'Was jetzt?');
-      await clickText(p, 'Erledigt, ich habe Link und Code gesichert');
+      await clickText(p, 'Erledigt, mein Zugang ist gesichert');
       pages[name] = p;
     }
     await shot(pages.Ada, 'eingetragen');
@@ -108,7 +108,7 @@ try {
     await waitText(p, 'You are signed up and in.');
     await waitText(p, 'What now?');
     if ((await p.$eval('html', (h) => h.lang)) !== 'en') problems.push('html lang nicht en');
-    await clickText(p, 'Done, I have saved the link and code');
+    await clickText(p, 'Done, my access is secured');
     await shot(p, 'englisch');
     pages.Cy = p;
   });

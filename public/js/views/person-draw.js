@@ -8,7 +8,7 @@ import { formatDate, formatShort, formatDateTime, nowSec, relative, euro, toDate
 import { t, tn } from '../lib/i18n.js';
 import { card, chip, md, notice, whenSeen } from './common.js';
 import { navTarget, setNavBadge } from './section-nav.js';
-import { revealBox, ideaDice } from './extras.js';
+import { revealBox, isRevealed, ideaDice } from './extras.js';
 
 // ---------- Anzeige einer Wunschliste
 
@@ -516,7 +516,7 @@ function teamChoiceCard({ pctx, data, reload }) {
 }
 
 /** Nach der Auslosung: Team beschenkt Team. */
-async function teamDrawnView({ round, meta, name, drawn, reload, out }) {
+async function teamDrawnView({ round, meta, name, drawn, reload, out, giftBox }) {
   const { giving, receiving, myTeam, receiverTeam } = drawn;
   const [giveBox, recvBox] = await Promise.all([M.loadMailbox(giving, 'g'), M.loadMailbox(receiving, 'r')]);
   const now = nowSec();
@@ -524,17 +524,19 @@ async function teamDrawnView({ round, meta, name, drawn, reload, out }) {
   const canWrite = now < openUntil;
   const afterEvent = now >= round.eventDate && canWrite;
   const teamLabel = t('Team {name}', { name: myTeam.name });
+  const giftKey = `${receiving.mid}.${round.drawnAt}`;
   const post = postState(giving, giveBox, recvBox);
 
   const revealCard = h('section', { class: 'card card-reveal' },
-    revealBox(`${receiving.mid}.${round.drawnAt}`, [
+    revealBox(giftKey, [
       h('p', { class: 'reveal-kicker' }, t('Euer Team beschenkt')),
-      h('p', { class: 'reveal-name' }, receiverTeam.name),
+      h('h2', { class: 'reveal-name' }, receiverTeam.name),
     ], [
       h('p', { class: 'team-members' }, t('Mitglieder: {names}', { names: receiverTeam.members.join(', ') })),
       h('p', { class: 'hint' }, t('Ihr seid {team}: {names}. Betragslimit: {budget} · Bescherung: {date}', { team: teamLabel, names: myTeam.members.join(', '), budget: euro(meta.budget), date: formatDate(round.eventDate) })),
       h('h3', null, t('Team-Wunschzettel')),
       wishView(giveBox.wish, { team: true }),
+      giftBox,
       now < round.eventDate ? h('details', { class: 'inline-details' }, h('summary', null, t('Ideen-Würfel')), ideaDice(meta.budget)) : null,
       now < round.eventDate || giveBox.hints.length ? hintsGiver({ box: giving, mailbox: giveBox, round, reload }) : null,
       afterEvent ? afterEventGiver({ box: giving, mailbox: giveBox, name: teamLabel, reload, team: true }) : null,
@@ -572,7 +574,7 @@ async function teamDrawnView({ round, meta, name, drawn, reload, out }) {
       !afterEvent && canWrite ? h('p', { class: 'hint' }, t('Ab der Bescherung könnt ihr raten, welches Team euch beschenkt hat, und euch anonym bedanken.')) : null,
       h('h3', null, t('Nachrichten')),
       thread({ box: receiving, role: 'r', messages: recvBox.messages, otherLabel: t('Euer Wichtel-Team'), canWrite, onSent: reload, emptyText: t('Noch keine Fragen eures Wichtel-Teams.'), team: true, quiet: !post.open, isOpen: post.isOpen })),
-  }, post, { ...postFacts(recvBox), teamWish: !!recvBox.wish });
+  }, post, { ...postFacts(recvBox), teamWish: !!recvBox.wish, wrapped: !isRevealed(giftKey) });
 }
 
 /** Was die Personenseite über die Wichtelpost wissen muss: Gibt es etwas zu lesen, wurde schon geraten oder gedankt? */
@@ -603,10 +605,11 @@ function postCard(post, title, team, ...children) {
 
 /**
  * Baut die Karten rund um Wünsche und Ziehung; die Reihenfolge bestimmt die Personenseite je nach Phase (2.15).
- * cards: team (Teamwahl), wishes (eigene Wünsche), giving (wen ich beschenke), post (Wichtelpost), note (Hinweis).
+ * cards: team (Teamwahl), wishes (eigene Wünsche), giving (wen ich beschenke), post (Wichtelpost).
  * facts: für die eigene Zeitleiste und die Reihenfolge.
+ * giftBox: Haken „Geschenk besorgt“, steht bei den Wünschen der beschenkten Person (2.16).
  */
-export async function personDrawSection({ pctx, data, reload }) {
+export async function personDrawSection({ pctx, data, reload, giftBox = null }) {
   const { round, meta, me, name } = data;
   const out = (cards = {}, post = null, facts = {}) => ({ cards, post, facts });
   if (round.mode !== 'wichteln') return out();
@@ -617,9 +620,9 @@ export async function personDrawSection({ pctx, data, reload }) {
     }
     const drawnTeam = await M.openDraw(pctx, me);
     if (!drawnTeam) {
-      return out({ note: notice(t('Die Ziehung ist erfolgt. Du bist bei dieser Runde nicht dabei.'), 'info') });
+      return out();
     }
-    if (drawnTeam.team) return teamDrawnView({ round, meta, name, drawn: drawnTeam, reload, out });
+    if (drawnTeam.team) return teamDrawnView({ round, meta, name, drawn: drawnTeam, reload, out, giftBox });
   }
 
   const own = await M.loadOwnWish(pctx, me);
@@ -634,7 +637,7 @@ export async function personDrawSection({ pctx, data, reload }) {
 
   const drawn = await M.openDraw(pctx, me);
   if (!drawn) {
-    return out({ note: notice(t('Die Ziehung ist erfolgt. Du bist bei dieser Runde nicht dabei.'), 'info') });
+    return out();
   }
   const { giving, receiving } = drawn;
   const [giveBox, recvBox] = await Promise.all([M.loadMailbox(giving, 'g'), M.loadMailbox(receiving, 'r')]);
@@ -648,16 +651,18 @@ export async function personDrawSection({ pctx, data, reload }) {
   const canWrite = now < openUntil;
   const afterEvent = now >= round.eventDate && canWrite;
   const otherName = giving.name || t('deine gezogene Person');
+  const giftKey = `${pctx.pid}.${round.drawnAt}`;
   const post = postState(giving, giveBox, recvBox);
 
   const revealCard = h('section', { class: 'card card-reveal' },
-    revealBox(`${pctx.pid}.${round.drawnAt}`, [
+    revealBox(giftKey, [
       h('p', { class: 'reveal-kicker' }, t('Du beschenkst')),
-      h('p', { class: 'reveal-name' }, otherName),
+      h('h2', { class: 'reveal-name' }, otherName),
     ], [
       h('p', { class: 'hint' }, t('Betragslimit: {budget} · Bescherung: {date}', { budget: euro(meta.budget), date: formatDate(round.eventDate) })),
       h('h3', null, t('Wünsche')),
       wishView(giveBox.wish, { frozenAt: now < round.wishDeadline ? giveBox.wishFrozenAt : null }),
+      giftBox,
       now < round.eventDate ? h('details', { class: 'inline-details' }, h('summary', null, t('Ideen-Würfel')), ideaDice(meta.budget)) : null,
       now < round.eventDate || giveBox.hints.length ? hintsGiver({ box: giving, mailbox: giveBox, round, reload }) : null,
       afterEvent ? afterEventGiver({ box: giving, mailbox: giveBox, name, reload }) : null,
@@ -679,5 +684,5 @@ export async function personDrawSection({ pctx, data, reload }) {
       !afterEvent && canWrite ? h('p', { class: 'hint' }, t('Ab der Bescherung kannst du raten, wer dein Wichtel war, und dich anonym bedanken.')) : null,
       h('h3', null, t('Nachrichten')),
       thread({ box: receiving, role: 'r', messages: recvBox.messages, otherLabel: t('Dein Wichtel'), canWrite, onSent: reload, emptyText: t('Noch keine Fragen deines Wichtels.'), quiet: !post.open, isOpen: post.isOpen })),
-  }, post, postFacts(recvBox));
+  }, post, { ...postFacts(recvBox), wrapped: !isRevealed(giftKey) });
 }

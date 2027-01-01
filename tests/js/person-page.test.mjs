@@ -1,7 +1,7 @@
 // 2.15: Personenseite – Phase, Reihenfolge der Abschnitte, eigene Zeitleiste.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { personPhase, personLayout } from '../../public/js/views/person.js';
+import { personPhase, personLayout, nowStep } from '../../public/js/views/person.js';
 import { personSteps } from '../../public/js/views/common.js';
 
 const DAY = 86400;
@@ -37,7 +37,13 @@ test('Reihenfolge: Pflichtschritte oben, nichts doppelt, nichts verloren', () =>
       }
     }
   }
-  assert.deepEqual(personLayout({ phase: 'antwort', confirmed: false }).top, ['greeting', 'zugang', 'zusage']);
+  assert.deepEqual(personLayout({ phase: 'antwort', confirmed: false }).top, ['zugang', 'zusage', 'greeting']);
+  assert.deepEqual(personLayout({ phase: 'antwort', confirmed: false, later: true }).top, ['zusage', 'zugang', 'greeting'], '„Später – erst zusagen“');
+  assert.deepEqual(personLayout({ phase: 'raus', confirmed: false }).top, ['zusage', 'zugang']);
+  assert.deepEqual(personLayout({ phase: 'vorher', confirmed: false }).top, ['zugang', 'team', 'wuensche']);
+  assert.deepEqual(personLayout({ phase: 'geschenk', confirmed: false }).top, ['wichtel', 'zugang']);
+  assert.deepEqual(personLayout({ phase: 'geschenk', confirmed: true, postOpen: 1 }).top, ['post', 'wichtel']);
+  assert.deepEqual(personLayout({ phase: 'geschenk', confirmed: true, postOpen: 1, wrapped: true }).top, ['wichtel', 'post'], 'geschlossenes Päckchen vor allem anderen');
   assert.ok(!personLayout({ phase: 'antwort', confirmed: true }).more.some((k) => k === 'album' || k === 'mixtape'));
   assert.deepEqual(personLayout({ phase: 'geschenk', confirmed: true, needsWish: true, hasPost: true }).top, ['wichtel', 'wuensche', 'post']);
   assert.deepEqual(personLayout({ phase: 'danach', confirmed: true }).top, ['post', 'wichtel', 'album']);
@@ -73,4 +79,33 @@ test('Eigene Zeitleiste: Teams und Schrottwichteln', () => {
   const s = round({ mode: 'schrott' });
   assert.deepEqual(ids({ round: s, me: me() }), ['zusage', 'geschenk', 'tag', 'loeschung']);
   assert.equal(next({ round: s, me: me() }), 'geschenk');
+});
+
+test('„Was jetzt?“ nennt genau einen Schritt, passend zur Phase', () => {
+  const step = (o) => nowStep({ confirmed: true, budget: 30, now, ...o });
+  const offen = me({ rsvp: 'offen' });
+  const dran = me({ assignmentCt: 'x' });
+  assert.match(step({ round: round(), me: offen, confirmed: false }), /Zugang, dann sag zu oder ab/);
+  assert.match(step({ round: round(), me: offen, confirmed: false, later: true }), /^Sag zu oder ab/);
+  assert.match(step({ round: round(), me: offen }), /^Sag zu oder ab/);
+  assert.match(step({ round: round(), me: offen, confirmed: false, now: now + 6 * DAY }), /Antwortfrist ist vorbei/, 'nach der Frist nichts versprechen');
+  assert.match(step({ round: round(), me: me(), confirmed: false }), /Sichere deinen Zugang/);
+  assert.match(step({ round: round(), me: me() }), /Trag deine Wünsche ein/);
+  assert.match(step({ round: round(), me: me({ wishCt: 'x' }) }), /Warte auf die Ziehung/);
+  assert.match(step({ round: round(), me: me(), now: now + 11 * DAY }), /Warte auf die Ziehung/, 'Wunschfrist vorbei');
+  assert.equal(step({ round: drawn(), me: dran, wrapped: true }), null, 'das Päckchen ist selbst der nächste Schritt');
+  assert.match(step({ round: drawn(), me: dran, confirmed: false }), /Besorg ein Geschenk/);
+  assert.match(step({ round: drawn(), me: dran, giftDone: true }), /Alles erledigt/);
+  assert.match(step({ round: drawn(), me: dran, giftDone: true, now: now + 21 * DAY }), /Rate, wer dein Wichtel war/, 'nach dem Wichteltag zählt der Haken nicht mehr');
+  assert.match(step({ round: drawn(), me: dran, now: now + 28 * DAY }), /Runde ist vorbei/);
+  assert.match(step({ round: drawn(), me: me() }), /nicht dabei/);
+  assert.match(step({ round: round(), me: me({ rsvp: 'raus' }), confirmed: false }), /diesmal raus/);
+  const s = round({ mode: 'schrott' });
+  assert.match(step({ round: s, me: me() }), /Komm am .* zum Spieleabend/);
+  assert.match(step({ round: s, me: me(), giftDone: true }), /gefunden und verpackt/);
+  assert.match(step({ round: s, me: me(), now: now + 21 * DAY }), /Runde ist vorbei/);
+  const teams = [{ id: 'a' }, { id: 'b' }];
+  assert.match(step({ round: round(), me: me(), teams }), /Wähl unten dein Team/);
+  assert.match(step({ round: round(), me: me(), teams, myTeam: 'b' }), /Warte auf die Auslosung/, 'keine persönliche Wunschliste');
+  assert.match(step({ round: drawn(), me: dran, teams, myTeam: 'b' }), /Besorgt gemeinsam/);
 });

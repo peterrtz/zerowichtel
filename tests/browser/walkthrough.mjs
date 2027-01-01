@@ -132,11 +132,11 @@ try {
   await waitText(p2, 'Hallo Anna!');
   await shot(p2, 'einladung');
   await clickText(p2, 'Einladung annehmen');
-  await waitText(p2, 'Zuerst: Zugang sichern');
+  await waitText(p2, 'Zugang sichern');
   await shot(p2, 'zugang-sichern');
   await clickText(p2, 'Ich bin dabei');
   await waitText(p2, 'Deine Antwort: dabei');
-  await clickText(p2, 'Erledigt, ich habe Link und Code gesichert');
+  await clickText(p2, 'Erledigt, mein Zugang ist gesichert');
   await waitText(p2, 'Mein Zugang und Wiederherstellung');
   await shot(p2, 'teilnahme');
   const icsPerson = await captureIcs(p2);

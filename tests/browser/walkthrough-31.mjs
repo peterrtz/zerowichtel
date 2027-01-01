@@ -74,8 +74,8 @@ async function accept(page, url, name) {
   await page.goto(url);
   await waitText(page, `Hallo ${name}!`);
   await clickText(page, 'Einladung annehmen');
-  await waitText(page, 'Zuerst: Zugang sichern');
-  await clickText(page, 'Erledigt, ich habe Link und Code gesichert');
+  await waitText(page, 'Zugang sichern');
+  await clickText(page, 'Erledigt, mein Zugang ist gesichert');
   await waitText(page, 'Bist du dabei?');
   await clickText(page, 'Ich bin dabei');
   await waitText(page, 'Deine Antwort:');
@@ -117,8 +117,8 @@ try {
     await pages.Cleo.goto(`${srv.base}/${invites.Cleo}`);
     await waitText(pages.Cleo, 'Hallo Cleo!');
     await clickText(pages.Cleo, 'Einladung annehmen');
-    await waitText(pages.Cleo, 'Zuerst: Zugang sichern');
-    await clickText(pages.Cleo, 'Erledigt, ich habe Link und Code gesichert');
+    await waitText(pages.Cleo, 'Zugang sichern');
+    await clickText(pages.Cleo, 'Erledigt, mein Zugang ist gesichert');
     await waitText(pages.Cleo, 'Bist du dabei?');
   });
 

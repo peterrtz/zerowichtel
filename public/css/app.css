@@ -7,12 +7,13 @@
   --ink: #1d1b16;
   --ink-2: #5b564b;
   --line: #ddd5c4;
+  --field-line: #857d6b; /* Rahmen von Eingabefeldern: mindestens 3:1 auf jedem Grund (WCAG 1.4.11) */
   --fir: #1f3d2b;
   --fir-2: #2e5a40;
   --berry: #b3263e;
   --berry-soft: #f6dfe3;
   --gold: #b8862b;
-  --gold-ink: #8f6414; /* Gold als Schrift: 4,7:1 auf --surface-2, 5,3:1 auf Weiß */
+  --gold-ink: #875d10; /* Gold als Schrift: mindestens 4,9:1 auf jedem Grund */
   --ok: #2e6b45;
   --ok-soft: #e1efe5;
   --warn: #8a5a00;
@@ -37,6 +38,7 @@
   --ink: #ece7db;
   --ink-2: #a9a393;
   --line: #2f3b32;
+  --field-line: #728276;
   --fir: #8fc6a2;
   --fir-2: #a8d8b8;
   --berry: #ef6b80;
@@ -61,6 +63,7 @@
     --ink: #ece7db;
     --ink-2: #a9a393;
     --line: #2f3b32;
+  --field-line: #728276;
     --fir: #8fc6a2;
     --fir-2: #a8d8b8;
     --berry: #ef6b80;
@@ -278,9 +281,10 @@ details.card[open] > summary::after { content: "–"; }
 .field > label { display: block; font-weight: 600; margin-bottom: 6px; }
 input[type="text"], input[type="password"], input[type="number"], input[type="date"], textarea {
   width: 100%; font: inherit; color: var(--ink);
-  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-s);
+  background: var(--paper); border: 1px solid var(--field-line); border-radius: var(--radius-s);
   padding: 10px 12px; min-height: 44px;
 }
+::placeholder { color: var(--ink-2); opacity: 1; }
 textarea { resize: vertical; min-height: 110px; line-height: 1.5; }
 input:focus, textarea:focus { border-color: var(--fir-2); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--fir-2) 25%, transparent); }
 .input-suffix { display: flex; align-items: center; gap: 8px; max-width: 180px; }
@@ -394,7 +398,7 @@ input:focus, textarea:focus { border-color: var(--fir-2); outline: none; box-sha
 
 input[type="url"], input[type="email"], select {
   width: 100%; font: inherit; color: var(--ink);
-  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-s);
+  background: var(--paper); border: 1px solid var(--field-line); border-radius: var(--radius-s);
   padding: 10px 12px; min-height: 44px;
 }
 input[type="url"]:focus, input[type="email"]:focus, select:focus { border-color: var(--fir-2); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--fir-2) 25%, transparent); }
@@ -408,7 +412,7 @@ input[type="url"]:focus, input[type="email"]:focus, select:focus { border-color:
 .ex-add { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 10px; }
 @media (max-width: 480px) { .ex-add { grid-template-columns: 1fr 1fr; } .ex-add button { grid-column: span 2; } }
 
-.inline-details summary { cursor: pointer; font-weight: 600; color: var(--err); margin-top: 8px; }
+.inline-details summary { cursor: pointer; font-weight: 600; color: var(--fir-2); margin-top: 8px; }
 
 .check { display: flex; gap: 8px; align-items: center; font-weight: 600; margin-bottom: 12px; cursor: pointer; }
 .check input { width: 20px; height: 20px; accent-color: var(--fir); }
@@ -649,8 +653,8 @@ h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
 .check-next-label { display: block; margin-top: 2px; font-size: 0.75rem; font-weight: 700; color: var(--warn); }
 .checklist-card > summary { font-weight: 700; }
 
-.next-steps { margin: 0 0 12px; padding-left: 1.2em; }
-.next-steps li { margin: 4px 0; }
+.next-step { margin: 0 0 12px; }
+.next-step:last-child { margin-bottom: 0; }
 
 /* ---------- Countdown, Advent, Schnee */
 .advent { display: flex; gap: 12px; align-items: flex-start; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
@@ -1056,3 +1060,9 @@ p.hint + label:not(.check) { display: block; margin-bottom: 6px; }
 .wish-freeze { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .wish-freeze h3 { font-size: 1rem; margin: 0 0 4px; }
 .wish-freeze .btn { margin-top: 8px; }
+
+/* 2.16: Personenseite */
+.next-step { font-size: 1.0625rem; }
+.access-main { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; }
+.access-done { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.access-done .btn-ghost { padding-inline: 4px; text-decoration: underline; text-underline-offset: 3px; }

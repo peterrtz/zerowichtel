@@ -45,69 +45,6 @@ export function openTodos({ round, me, confirmed, now = nowSec(), teams = null, 
   return todos;
 }
 
-/** „Was jetzt?“ – die nächsten Schritte aus Sicht der Teilnehmenden, rein aus Status und Terminen. */
-export function nextSteps({ round, me, confirmed, now = nowSec(), budget, teams = null, myTeam = null, giftDone = false }) {
-  const steps = [];
-  const open = round.status === 'offen';
-  const wichteln = round.mode === 'wichteln';
-  if (!confirmed) steps.push(t('Sichere deinen Zugang: persönlichen Link speichern und den Wiederherstellungscode aufheben.'));
-  if (open) {
-    if (me.rsvp === 'offen') {
-      steps.push(now < round.rsvpDeadline
-        ? t('Sag zu oder ab – bis {date}.', { date: formatDate(round.rsvpDeadline) })
-        : t('Die Antwortfrist ist vorbei. Ohne Zusage bist du nicht dabei – frag notfalls die Organisator:in.'));
-    } else if (me.rsvp === 'raus') {
-      steps.push(t('Du bist diesmal raus. Es gibt nichts weiter zu tun.'));
-    } else if (wichteln && teams) {
-      if (!myTeam || !teams.some((x) => x.id === myTeam)) steps.push(t('Wähl unten dein Team – bis zur Auslosung.'));
-      steps.push(t('Warte auf die Auslosung. Danach seht ihr hier, welches Team ihr beschenkt, und schreibt gemeinsam euren Team-Wunschzettel.'));
-    } else if (wichteln) {
-      if (!me.wishCt) steps.push(t('Trag deine Wünsche ein (oder „keine Idee“) – bis {date}.', { date: formatDate(round.wishDeadline) }));
-      else if (me.wishFrozenAt) steps.push(t('Deine Wünsche sind festgelegt.'));
-      steps.push(t('Warte auf die Ziehung. Danach siehst du hier, wen du beschenkst.'));
-    } else {
-      steps.push(giftDone
-        ? t('Dein Geschenk ist gefunden und verpackt. Komm am {date} zum Spieleabend und bring es mit.', { date: formatDate(round.eventDate) })
-        : t('Komm am {date} zum Spieleabend und bring ein eingepacktes Schrottgeschenk mit.', { date: formatDate(round.eventDate) }));
-    }
-    return steps;
-  }
-  if (!wichteln) {
-    steps.push(now < round.eventDate
-      ? (giftDone
-        ? t('Dein Geschenk ist gefunden und verpackt. Komm am {date} zum Spieleabend und bring es mit.', { date: formatDate(round.eventDate) })
-        : t('Komm am {date} zum Spieleabend und bring ein eingepacktes Schrottgeschenk mit.', { date: formatDate(round.eventDate) }))
-      : t('Die Runde ist vorbei. Alle Daten werden spätestens am {date} gelöscht.', { date: formatDate(round.deleteAfter) }));
-    return steps;
-  }
-  if (!me.assignmentCt) {
-    steps.push(t('Bei dieser Ziehung bist du nicht dabei.'));
-    return steps;
-  }
-  const after = round.eventDate + 7 * 86400;
-  if (now < round.eventDate && giftDone) {
-    steps.push(t('Alles erledigt: Geschenk besorgt und verpackt. Jetzt nur noch auf die Bescherung am {date} warten.', { date: formatDate(round.eventDate) }));
-    if (now < round.wishDeadline) {
-      steps.push(teams
-        ? t('Euren Team-Wunschzettel könnt ihr noch bis {date} ergänzen.', { date: formatDate(round.wishDeadline) })
-        : me.wishFrozenAt ? t('Deine Wünsche sind festgelegt.') : t('Deine eigenen Wünsche kannst du noch bis {date} ergänzen.', { date: formatDate(round.wishDeadline) }));
-    }
-  } else if (now < round.eventDate && teams) {
-    steps.push(t('Schau unten nach, welches Team ihr beschenkt, und besorgt gemeinsam ein Geschenk bis {date} (Betragslimit: {budget}).', { date: formatDate(round.eventDate), budget: euro(budget) }));
-    if (now < round.wishDeadline) steps.push(t('Euren Team-Wunschzettel könnt ihr noch bis {date} ergänzen.', { date: formatDate(round.wishDeadline) }));
-    steps.push(t('Unsicher? Fragt das andere Team anonym über die Wichtelpost.'));
-  } else if (now < round.eventDate) {
-    steps.push(t('Schau unten nach, wen du beschenkst, und besorg ein Geschenk bis {date} (Betragslimit: {budget}).', { date: formatDate(round.eventDate), budget: euro(budget) }));
-    if (now < round.wishDeadline) steps.push(me.wishFrozenAt ? t('Deine Wünsche sind festgelegt – dein Wichtel sieht das und kann schon loslegen.') : t('Deine eigenen Wünsche kannst du noch bis {date} ergänzen.', { date: formatDate(round.wishDeadline) }));
-    steps.push(t('Unsicher? Frag deine Person anonym über die Wichtelpost.'));
-  } else if (now < after) {
-    steps.push(t('Rate, wer dein Wichtel war, und sag anonym Danke – bis {date}.', { date: formatDate(after) }));
-  } else {
-    steps.push(t('Die Runde ist vorbei. Alle Daten werden spätestens am {date} gelöscht.', { date: formatDate(round.deleteAfter) }));
-  }
-  return steps;
-}
-
 /**
  * Phase der Runde aus Sicht der Person (2.15) – davon hängt ab, was oben steht:
  * antwort (noch nicht geantwortet), vorher (dabei, nicht ausgelost), geschenk (ausgelost), danach (ab der Bescherung),
@@ -124,26 +61,78 @@ export function personPhase({ round, me, now = nowSec() }) {
 /**
  * Welche Abschnitte oben stehen und welche unter „Mehr zu dieser Runde“ eingeklappt sind (2.15).
  * Reihenfolge = Anzeige; was es auf der Seite nicht gibt, fällt weg.
+ * later = „Später – erst zusagen“ gewählt; wrapped = Päckchen noch nicht ausgepackt (2.16).
  */
-export function personLayout({ phase, confirmed, postOpen = 0, hasPost = false, needsWish = false, dice = false }) {
+export function personLayout({ phase, confirmed, later = false, wrapped = false, postOpen = 0, hasPost = false, needsWish = false, dice = false }) {
   const top = [];
+  // Ein noch geschlossenes Päckchen steht vor allem anderen (2.16)
+  if (phase === 'geschenk' && wrapped) top.push('wichtel');
   if (postOpen) top.push('post');
-  if (phase === 'antwort') top.push('greeting');
-  if (!confirmed) top.push('zugang');
+  // Zugang sichern: zuerst, außer jemand will erst antworten („Später“), hat abgesagt oder beschenkt schon jemanden
+  const accessFirst = !confirmed && !later && phase !== 'geschenk' && phase !== 'raus';
+  if (accessFirst) top.push('zugang');
   if (phase === 'antwort' || phase === 'raus') top.push('zusage');
+  if (phase === 'geschenk') top.push('wichtel');
+  if (!confirmed) top.push('zugang');
+  if (phase === 'antwort') top.push('greeting');
   if (phase === 'vorher') top.push('team', 'wuensche');
   if (phase === 'geschenk') {
-    top.push('wichtel');
     if (needsWish) top.push('wuensche');
     if (hasPost) top.push('post');
   }
   if (phase === 'danach') top.push('post', 'wichtel', 'album');
-  if (phase === 'zuschauen') top.push('note');
   if (dice) top.push('schrott');
   // Mixtape und Album erst nach der Antwort (vorher lenken sie ab)
   const more = ['zusage', 'team', 'wuensche', 'post', 'fragen', ...(phase === 'antwort' ? [] : ['album', 'mixtape']), 'schrott', 'details', 'zugang', 'email'];
   const shown = [...new Set(top)];
   return { top: shown, more: more.filter((x) => !shown.includes(x)) };
+}
+
+/**
+ * Der eine nächste Schritt für „Was jetzt?“ (2.16), aus Status, Terminen und dem, was die Person selbst getan hat.
+ * null = keine Karte: Ein geschlossenes Päckchen ist selbst der nächste Schritt. Alles Weitere steht unter „Dein Weg“.
+ */
+export function nowStep({ round, me, confirmed, later = false, wrapped = false, now = nowSec(), budget, teams = null, myTeam = null, giftDone = false }) {
+  const phase = personPhase({ round, me, now });
+  const event = { date: formatDate(round.eventDate) };
+  const wichteln = round.mode === 'wichteln';
+  const bring = () => (giftDone
+    ? t('Dein Geschenk ist gefunden und verpackt. Komm am {date} zum Spieleabend und bring es mit.', event)
+    : t('Komm am {date} zum Spieleabend und bring ein eingepacktes Schrottgeschenk mit.', event));
+  const over = () => t('Die Runde ist vorbei. Alle Daten werden spätestens am {date} gelöscht.', { date: formatDate(round.deleteAfter) });
+  switch (phase) {
+    case 'raus':
+      if (wichteln && round.status !== 'offen') return t('Bei dieser Ziehung bist du nicht dabei.');
+      return t('Du bist diesmal raus. Es gibt nichts weiter zu tun.');
+    case 'zuschauen': return t('Bei dieser Ziehung bist du nicht dabei.');
+    case 'antwort': {
+      if (now >= round.rsvpDeadline) return t('Die Antwortfrist ist vorbei. Ohne Zusage bist du nicht dabei – frag notfalls die Organisator:in.');
+      const by = { date: formatDate(round.rsvpDeadline) };
+      return confirmed || later ? t('Sag zu oder ab – bis {date}.', by) : t('Sichere deinen Zugang, dann sag zu oder ab – bis {date}.', by);
+    }
+    case 'vorher':
+      if (!confirmed) return t('Sichere deinen Zugang. Das dauert nur einen Moment.');
+      if (!wichteln) return bring();
+      if (teams) {
+        return !myTeam || !teams.some((x) => x.id === myTeam)
+          ? t('Wähl unten dein Team – bis zur Auslosung.')
+          : t('Warte auf die Auslosung. Danach seht ihr hier, welches Team ihr beschenkt, und schreibt gemeinsam euren Team-Wunschzettel.');
+      }
+      return !me.wishCt && now < round.wishDeadline
+        ? t('Trag deine Wünsche ein (oder „keine Idee“) – bis {date}.', { date: formatDate(round.wishDeadline) })
+        : t('Warte auf die Ziehung. Danach siehst du hier, wen du beschenkst.');
+    case 'geschenk':
+      if (!wichteln) return bring();
+      if (wrapped) return null;
+      if (giftDone) return t('Alles erledigt: Geschenk besorgt und verpackt. Jetzt nur noch auf die Bescherung am {date} warten.', event);
+      return teams
+        ? t('Besorgt gemeinsam ein Geschenk bis {date} (Betragslimit: {budget}).', { ...event, budget: euro(budget) })
+        : t('Besorg ein Geschenk bis {date} (Betragslimit: {budget}).', { ...event, budget: euro(budget) });
+    default: { // danach
+      const after = round.eventDate + 7 * 86400;
+      return wichteln && me.assignmentCt && now < after ? t('Rate, wer dein Wichtel war, und sag anonym Danke – bis {date}.', { date: formatDate(after) }) : over();
+    }
+  }
 }
 
 /**
@@ -168,10 +157,12 @@ const NAV_KEYS = { zugang: 'zugang', zusage: 'zusage', team: 'team', wuensche: '
 
 // Nach Zu- oder Absage ordnet sich die Seite neu: Die Rückmeldung steht dann in „Was jetzt?“, und die Seite springt dorthin
 let answered = null;
+// „Später – erst zusagen“ (2.16): gilt, bis geantwortet ist oder die App neu geladen wird
+const accessLater = new Set();
 
-/** „Was jetzt?“ – die eine hervorgehobene Karte der Seite. */
-function nowCard(steps, message, ...rest) {
-  const c = card(t('Was jetzt?'), message ? noteLine(message) : null, h('ul', { class: 'next-steps' }, steps.map((s) => h('li', null, s))), ...rest);
+/** „Was jetzt?“ – die eine hervorgehobene Karte der Seite, mit genau einem nächsten Schritt (2.16). */
+function nowCard(step, message, ...rest) {
+  const c = card(t('Was jetzt?'), message ? noteLine(message) : null, h('p', { class: 'next-step' }, step), ...rest);
   c.classList.add('card-now');
   return c;
 }
@@ -223,7 +214,33 @@ export async function renderPerson(root, pctx) {
   // ---------- Zugang sichern
   const link = M.personLink(pctx);
   const code = stored?.recoveryCode;
-  const accessBody = [
+  const confirmed = !!stored?.confirmed;
+  const canAnswer = round.status === 'offen' && nowSec() < round.rsvpDeadline;
+  const phase = personPhase({ round, me });
+  const askFirst = !confirmed && phase === 'antwort' && canAnswer;
+  const later = askFirst && accessLater.has(pctx.pid);
+  const renew = (label, question, done) => actionButton(label, async () => {
+    if (question && !confirm(question)) return;
+    const c = await M.renewRecovery(pctx);
+    updateLink(key, { recoveryCode: c });
+    toast(done, 'ok');
+    reload();
+  });
+  const saveAsImage = (cls) => actionButton(t('Als Bild speichern'), async () => {
+    const blob = await recoveryPng({ title: meta.title, name, code, link: M.recoveryLink(code) });
+    const r = await saveImage(blob, `zerowichtel-wiederherstellung-${round.id.slice(0, 6)}.png`);
+    if (r !== 'aborted') toast(t('Bild erstellt. Bewahre es wie einen Schlüssel auf.'), 'ok');
+  }, { cls });
+  const printCode = () => h('button', { type: 'button', class: 'btn', on: { click: () => printRecovery({ title: meta.title, name, code, link: M.recoveryLink(code) }) } }, t('Ausdrucken'));
+  const renewCode = () => renew(t('Neuen Code erzeugen'), t('Neuen Wiederherstellungscode erzeugen? Der bisherige wird ungültig.'), t('Neuer Code erzeugt.'));
+  const noCode = () => h('div', null,
+    h('p', null, t('Auf diesem Gerät ist kein Wiederherstellungscode gespeichert.')),
+    renew(t('Code erzeugen'), null, t('Code erzeugt. Ein evtl. früherer Code ist jetzt ungültig.')));
+  const codeHints = () => [
+    h('p', { class: 'hint' }, h('strong', null, t('Nur für den Notfall:')), ' ', t('Wer den Code einlöst, bekommt einen neuen Zugang – auf allen bisherigen Geräten ist die Runde dann abgemeldet. Für ein zweites Gerät nimm „Auf weiterem Gerät öffnen“.')),
+    h('p', { class: 'hint' }, t('Achtung: Fotos werden oft automatisch in eine Cloud synchronisiert (iCloud, Google Fotos). Wer Zugriff darauf hat, kann deine Runde öffnen – im Zweifel ausdrucken.')),
+  ];
+  const linkPart = () => [
     h('p', null, t('Dein persönlicher Link öffnet diese Runde. Schick ihn dir selbst (z. B. Signal-Notizen) oder speichere ihn im Passwortmanager. Er enthält deinen Schlüssel – bitte niemandem weitergeben.')),
     shareBar({ title: t('Mein Wichtel-Link'), text: t('Mein ZeroWichtel-Link für „{title}“ – nicht weitergeben:\n{link}', { title: meta.title, link }), subject: `ZeroWichtel: ${meta.title}` }),
     round.emailEnabled && me.hasEmail
@@ -233,52 +250,46 @@ export async function renderPerson(root, pctx) {
       }, { cls: 'btn btn-small' }))
       : null,
     secondDevice(link),
-    h('h3', null, t('Wiederherstellungscode')),
-    code
-      ? h('div', { class: 'recovery' },
-        h('div', null,
-          codeView(code),
-          h('p', { class: 'hint' }, t('Falls der Link verloren geht, stellst du damit deinen Zugang wieder her. Ausdrucken oder als Bild speichern – das Bild lässt sich später auf der Startseite unter „Zugang wiederherstellen“ wieder hochladen.')),
-          h('p', { class: 'hint' }, h('strong', null, t('Nur für den Notfall:')), ' ', t('Wer den Code einlöst, bekommt einen neuen Zugang – auf allen bisherigen Geräten ist die Runde dann abgemeldet. Für ein zweites Gerät nimm „Auf weiterem Gerät öffnen“.')),
-          h('p', { class: 'hint' }, t('Achtung: Fotos werden oft automatisch in eine Cloud synchronisiert (iCloud, Google Fotos). Wer Zugriff darauf hat, kann deine Runde öffnen – im Zweifel ausdrucken.')),
-          h('div', { class: 'share-bar' },
-            h('button', { type: 'button', class: 'btn', on: { click: () => printRecovery({ title: meta.title, name, code, link: M.recoveryLink(code) }) } }, t('Ausdrucken')),
-            actionButton(t('Als Bild speichern'), async () => {
-              const blob = await recoveryPng({ title: meta.title, name, code, link: M.recoveryLink(code) });
-              const r = await saveImage(blob, `zerowichtel-wiederherstellung-${round.id.slice(0, 6)}.png`);
-              if (r !== 'aborted') toast(t('Bild erstellt. Bewahre es wie einen Schlüssel auf.'), 'ok');
-            }),
-            actionButton(t('Neuen Code erzeugen'), async () => {
-              if (!confirm(t('Neuen Wiederherstellungscode erzeugen? Der bisherige wird ungültig.'))) return;
-              const c = await M.renewRecovery(pctx);
-              updateLink(key, { recoveryCode: c });
-              toast(t('Neuer Code erzeugt.'), 'ok');
-              reload();
-            }),
-          )),
-        qrSvg(M.recoveryLink(code), { size: 132, label: t('QR-Code zur Wiederherstellung') }))
-      : h('div', null,
-        h('p', null, t('Auf diesem Gerät ist kein Wiederherstellungscode gespeichert.')),
-        actionButton(t('Code erzeugen'), async () => {
-          const c = await M.renewRecovery(pctx);
-          updateLink(key, { recoveryCode: c });
-          toast(t('Code erzeugt. Ein evtl. früherer Code ist jetzt ungültig.'), 'ok');
-          reload();
-        })),
   ];
-  const confirmed = stored?.confirmed;
-  const accessSection = confirmed
-    ? h('details', { class: 'card card-quiet' }, h('summary', null, t('Mein Zugang und Wiederherstellung')), ...accessBody)
-    : card(t('Zuerst: Zugang sichern'), ...accessBody,
-      h('p', null, h('button', {
-        type: 'button',
-        class: 'btn btn-done',
-        on: { click: () => { updateLink(key, { confirmed: true }); reload(); } },
-      }, t('Erledigt, ich habe Link und Code gesichert'))));
-  if (!confirmed) accessSection.classList.add('card-attention');
+  let accessSection;
+  if (confirmed) {
+    accessSection = h('details', { class: 'card card-quiet' }, h('summary', null, t('Mein Zugang und Wiederherstellung')),
+      linkPart(),
+      h('h3', null, t('Wiederherstellungscode')),
+      code
+        ? h('div', { class: 'recovery' },
+          h('div', null,
+            codeView(code),
+            h('p', { class: 'hint' }, t('Falls der Link verloren geht, stellst du damit deinen Zugang wieder her. Ausdrucken oder als Bild speichern – das Bild lässt sich später auf der Startseite unter „Zugang wiederherstellen“ wieder hochladen.')),
+            codeHints(),
+            h('div', { class: 'share-bar' }, printCode(), saveAsImage('btn'), renewCode())),
+          qrSvg(M.recoveryLink(code), { size: 132, label: t('QR-Code zur Wiederherstellung') }))
+        : noCode());
+  } else {
+    // Ein Weg vorn, alle anderen eine Ebene tiefer (2.16)
+    accessSection = card(t('Zugang sichern'),
+      h('p', null, t('Hier gibt es kein Konto und kein „Passwort vergessen“. Speichere deinen Zugang deshalb einmal als Bild – damit kommst du wieder in die Runde, falls dein Link verloren geht.')),
+      code
+        ? h('div', { class: 'access-main' }, codeView(code), saveAsImage(later ? 'btn' : 'btn btn-primary'))
+        : noCode(),
+      h('details', { class: 'inline-details access-more' },
+        h('summary', null, t('Andere Wege und Hinweise')),
+        code ? [codeHints(), h('div', { class: 'share-bar' }, printCode(), renewCode())] : null,
+        h('h3', null, t('Persönlicher Link')),
+        linkPart()),
+      h('div', { class: 'access-done' },
+        h('button', {
+          type: 'button',
+          class: 'btn btn-done',
+          on: { click: () => { updateLink(key, { confirmed: true }); reload(); } },
+        }, t('Erledigt, mein Zugang ist gesichert')),
+        askFirst && !later
+          ? h('button', { type: 'button', class: 'btn btn-ghost', on: { click: () => { accessLater.add(pctx.pid); reload(); } } }, t('Später – erst zusagen'))
+          : null));
+    accessSection.classList.add('card-attention');
+  }
 
   // ---------- Umfrage
-  const canAnswer = round.status === 'offen' && nowSec() < round.rsvpDeadline;
   const rsvpCard = card(t('Bist du dabei?'),
     h('div', { class: 'rsvp' },
       actionButton(t('Ich bin dabei'), async () => { await M.setRsvp(pctx, 'dabei'); answered = { pid: pctx.pid, text: t('Schön, dass du dabei bist!') }; reload(); },
@@ -332,25 +343,6 @@ export async function renderPerson(root, pctx) {
     },
   }, t('Von diesem Gerät entfernen'));
 
-  const drawPart = await personDrawSection({ pctx, data, reload });
-  if (left()) return;
-  const { cards, post, facts } = drawPart;
-  const steps = nextSteps({ round, me, confirmed, budget: meta.budget, teams: data.teams, myTeam: data.myTeam, giftDone: data.giftDone });
-  // Offene Fragen in der Wichtelpost (2.14): ganz oben in „Was jetzt?“, mit Sprung zum Antwortfeld
-  if (post?.open) {
-    steps.unshift(h('span', null,
-      data.teams
-        ? tn(post.open, 'Euer Wichtel-Team hat euch eine Frage gestellt.', 'Euer Wichtel-Team hat euch {n} Fragen gestellt.')
-        : tn(post.open, 'Dein Wichtel hat dir eine Frage gestellt.', 'Dein Wichtel hat dir {n} Fragen gestellt.'),
-      ' ',
-      h('button', { type: 'button', class: 'btn btn-small btn-primary', on: { click: () => {
-        const ta = document.querySelector('.card-post .msg-input-r');
-        ta?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        ta?.focus({ preventScroll: true });
-      } } }, t('Jetzt antworten'))));
-  }
-  const announce = personAnnounceCard({ pctx, list: data.announcements,
-    todos: openTodos({ round, me, confirmed, teams: data.teams, myTeam: data.myTeam, giftDone: data.giftDone, postOpen: post?.open ?? 0 }) });
   // Eigener Haken „Geschenk erledigt“: Wichteln nach der Ziehung (wer zugelost ist), Schrottwichteln bei Zusage
   const giftable = nowSec() < round.eventDate && me.rsvp === 'dabei'
     && (round.mode === 'wichteln' ? round.status === 'gezogen' && !!me.assignmentCt : true);
@@ -373,12 +365,28 @@ export async function renderPerson(root, pctx) {
       h('small', { class: 'hint' }, t('Nur für dich sichtbar – zum Abhaken, wenn alles erledigt ist.'))));
   })() : null;
 
+  const drawPart = await personDrawSection({ pctx, data, reload, giftBox });
+  if (left()) return;
+  const { cards, post, facts } = drawPart;
+  // Offene Fragen in der Wichtelpost (2.14): der nächste Schritt, mit Sprung zum Antwortfeld
+  const question = post?.open ? h('span', null,
+    data.teams
+      ? tn(post.open, 'Euer Wichtel-Team hat euch eine Frage gestellt.', 'Euer Wichtel-Team hat euch {n} Fragen gestellt.')
+      : tn(post.open, 'Dein Wichtel hat dir eine Frage gestellt.', 'Dein Wichtel hat dir {n} Fragen gestellt.'),
+    ' ',
+    h('button', { type: 'button', class: 'btn btn-small btn-primary', on: { click: () => {
+      const ta = document.querySelector('.card-post .msg-input-r');
+      ta?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      ta?.focus({ preventScroll: true });
+    } } }, t('Jetzt antworten'))) : null;
+  const announce = personAnnounceCard({ pctx, list: data.announcements,
+    todos: openTodos({ round, me, confirmed, teams: data.teams, myTeam: data.myTeam, giftDone: data.giftDone, postOpen: post?.open ?? 0 }) });
   // ---------- Abschnitte und ihre Reihenfolge
-  const phase = personPhase({ round, me });
+  const wrapped = !!facts.wrapped;
   const now = nowSec();
   const wishOpen = now < round.wishDeadline && (data.teams ? round.status !== 'offen' && !facts.teamWish : !me.wishCt);
   const layout = personLayout({
-    phase, confirmed, postOpen: post?.open ?? 0, hasPost: !!facts.hasPost, needsWish: wishOpen,
+    phase, confirmed, later, wrapped, postOpen: post?.open ?? 0, hasPost: !!facts.hasPost, needsWish: wishOpen,
     dice: round.mode === 'schrott' && me.rsvp !== 'raus' && calendarDaysUntil(round.eventDate) <= 0,
   });
   const inTop = (key) => layout.top.includes(key);
@@ -391,7 +399,6 @@ export async function renderPerson(root, pctx) {
     wuensche: cards.wishes ?? null,
     wichtel: cards.giving ?? null,
     post: cards.post ?? null,
-    note: cards.note ?? null,
     fragen: personQuestionsCard({ pctx, round }),
     album: personAlbumCard({ pctx, data, name }),
     mixtape: mixtapeCard({ pctx, data, name, reload }),
@@ -407,20 +414,24 @@ export async function renderPerson(root, pctx) {
   const more = layout.more.map((key) => navTarget(fold(sections[key], key, { title: FOLD_TITLES[key] ?? null }), NAV_KEYS[key])).filter(Boolean);
   const answer = answered?.pid === pctx.pid ? answered.text : null;
   answered = null;
+  if (me.rsvp !== 'offen') accessLater.delete(pctx.pid);
+  const welcome = justClaimed ? t('Einladung angenommen.') : justJoined ? t('Du bist eingetragen und dabei.') : null;
+  const step = nowStep({ round, me, confirmed, later, wrapped, budget: meta.budget, teams: data.teams, myTeam: data.myTeam, giftDone: data.giftDone });
   const showSteps = phase !== 'raus' && phase !== 'zuschauen';
 
   mount(root, page(
     roundHeader(round, meta),
     h('p', { class: 'lead' }, t('Hallo {name}!', { name })),
     me.rsvp !== 'raus' ? countdownLine(round) : null,
-    justClaimed ? notice(t('Einladung angenommen. Sichere jetzt deinen Zugang, dann sag zu oder ab.'), 'ok') : null,
     justRecovered ? notice(t('Zugang wiederhergestellt. Dein Wiederherstellungscode bleibt gültig; dein bisheriger persönlicher Link und andere Geräte sind abgemeldet. Für weitere Geräte nimm „Auf weiterem Gerät öffnen“.'), 'ok') : null,
-    justJoined ? notice(t('Du bist eingetragen und dabei. Sichere jetzt deinen Zugang.'), 'ok') : null,
     announce.el ? navTarget(announce.el, 'nachricht') : null,
-    navTarget(nowCard(steps, answer, giftBox,
-      showSteps ? personTimeline({ round, me, teams: data.teams, myTeam: data.myTeam, giftDone: data.giftDone, facts }) : null,
-      (round.questions?.mode ?? 0) > 0 ? h('p', { class: 'help-row' }, helpButton()) : null), 'start'),
+    step ? navTarget(nowCard(wrapped ? step : question ?? step, answer ?? welcome, cards.giving ? null : giftBox), 'start') : null,
     top,
+    showSteps
+      ? navTarget(card(t('Dein Weg'),
+        personTimeline({ round, me, teams: data.teams, myTeam: data.myTeam, giftDone: data.giftDone, facts }),
+        (round.questions?.mode ?? 0) > 0 ? h('p', { class: 'help-row' }, helpButton()) : null), 'weg')
+      : null,
     more.length ? h('h2', { class: 'group-title' }, t('Mehr zu dieser Runde')) : null,
     more,
     donationCard(card, { inRound: true }),

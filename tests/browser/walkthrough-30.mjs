@@ -169,8 +169,8 @@ try {
     await person.goto(`${srv.base}/${invite}`);
     await waitText(person, 'Hallo Erna!');
     await person.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Einladung annehmen').click());
-    await waitText(person, 'Zuerst: Zugang sichern');
-    await person.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Erledigt, ich habe Link und Code gesichert').click());
+    await waitText(person, 'Zugang sichern');
+    await person.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Erledigt, mein Zugang ist gesichert').click());
     await waitText(person, 'Bist du dabei?');
     const inRound = (page) => page.evaluate(() => {
       const cards = [...document.querySelectorAll('main .card')];

@@ -80,8 +80,8 @@ async function accept(page, url, name) {
   await page.goto(url);
   await waitText(page, `Hallo ${name}!`);
   await clickText(page, 'Einladung annehmen');
-  await waitText(page, 'Zuerst: Zugang sichern');
-  await clickText(page, 'Erledigt, ich habe Link und Code gesichert');
+  await waitText(page, 'Zugang sichern');
+  await clickText(page, 'Erledigt, mein Zugang ist gesichert');
   await waitText(page, 'Bist du dabei?');
   await clickText(page, 'Ich bin dabei');
   await waitText(page, 'Deine Antwort:');
@@ -250,6 +250,7 @@ try {
 
   await step('Anna hakt „Geschenk besorgt und verpackt“ ab – bleibt nach Neuladen, nur für sie', async () => {
     const a = pages.Anna;
+    await unwrap(a);
     await a.click('.gift-check input');
     await waitText(a, 'Abgehakt.');
     await waitText(a, 'Alles erledigt: Geschenk besorgt und verpackt.');
@@ -293,7 +294,6 @@ try {
     await clickText(c, 'Wünsche festlegen …');
     await waitText(c, 'Wünsche gespeichert und festgelegt.');
     await waitText(c, 'Kleine Korrekturen sind noch bis');
-    await waitText(c, 'Deine Wünsche sind festgelegt – dein Wichtel sieht das und kann schon loslegen.');
     const wishDone = await c.evaluate(() => [...document.querySelectorAll('.tl-step')].find((x) => x.textContent.includes('Wünsche')).classList.contains('tl-done'));
     if (!wishDone) problems.push('Zeitleiste: Wünsche nach dem Festlegen nicht erledigt');
     if (await c.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent === 'Wünsche festlegen …'))) problems.push('„Wünsche festlegen …“ nach dem Festlegen noch da');

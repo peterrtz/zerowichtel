@@ -98,7 +98,7 @@ async function noteAt(page, text, where) {
     const n = [...document.querySelectorAll('.action-note')].find((e) => e.textContent.includes(x));
     const b = n.getBoundingClientRect();
     const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-    return { inView: b.top >= 0 && b.bottom <= innerHeight, visible: b.height > 0 && getComputedStyle(n).position === 'static', free: !!hit && (n.contains(hit) || hit === n), title: n.closest('.card')?.querySelector('h2, summary')?.textContent ?? '', toasts: [...document.querySelectorAll('.toast')].filter((e) => e.textContent.includes(x)).length };
+    return { inView: b.top >= 0 && b.bottom <= innerHeight, visible: b.height > 0 && getComputedStyle(n).position === 'static', free: !!hit && (n.contains(hit) || hit === n), title: n.closest('.card-reveal') ? 'Dein Wichtel' : n.closest('.card')?.querySelector('h2, summary')?.textContent ?? '', toasts: [...document.querySelectorAll('.toast')].filter((e) => e.textContent.includes(x)).length };
   }, text);
   expect(r.visible && r.free, `„${text}“ ist nicht sichtbar oder verdeckt: ${JSON.stringify(r)}`);
   expect(r.inView, `„${text}“ liegt außerhalb des sichtbaren Bereichs`);
@@ -112,6 +112,11 @@ const clickAt = (page, label, within) => page.evaluate((l, w) => {
 }, label, within);
 const next = (page) => page.$eval('.tl-next', (e) => ({ step: e.dataset.step, chip: e.querySelector('.tl-chip').textContent }));
 const heights = {};
+/** Abstand der Oberkante vom Seitenanfang (erster sichtbarer Treffer). */
+const topOf = (page, sel, text = null) => page.evaluate((x, l) => {
+  const el = [...document.querySelectorAll(x)].find((e) => e.checkVisibility({ contentVisibilityAuto: true }) && (l === null || e.textContent.trim() === l));
+  return el ? Math.round(el.getBoundingClientRect().top + scrollY) : null;
+}, sel, text);
 
 try {
   const admin = await newPage();
@@ -143,24 +148,51 @@ try {
   });
 
   const anna = await newPage();
+  const others = {};
   await step('Phase 1 – vor der Antwort: Einladung, Zugang, Zusage oben; Mixtape und Album noch nicht', async () => {
     await anna.goto(`${srv.base}/${invites.Anna}`);
     await waitText(anna, 'Hallo Anna!');
     await clickText(anna, 'Einladung annehmen');
-    await waitCards(anna, 'Zuerst: Zugang sichern');
+    await waitCards(anna, 'Zugang sichern');
     const c = await cards(anna);
-    expect(c.slice(0, 4).join('|') === 'Was jetzt?||Zuerst: Zugang sichern|Bist du dabei?', `Reihenfolge vor der Antwort: ${c.join(' / ')}`);
-    expect(c.slice(4).every((x) => x.startsWith('+')), `Unter „Mehr“ ist etwas aufgeklappt: ${c.join(' / ')}`);
+    expect(c.slice(0, 4).join('|') === 'Was jetzt?|Zugang sichern|Bist du dabei?|', `Reihenfolge vor der Antwort: ${c.join(' / ')}`);
+    expect(c[4] === 'Dein Weg' && c.slice(5).every((x) => x.startsWith('+')), `Unter „Mehr“ ist etwas aufgeklappt: ${c.join(' / ')}`);
     expect(!c.some((x) => /Mixtape|Album/.test(x)), 'Mixtape oder Album schon vor der Antwort');
     const n = await next(anna);
     expect(n.step === 'zusage' && n.chip === 'Dein nächster Schritt', `Nächster Schritt: ${JSON.stringify(n)}`);
     expect(await anna.$eval('.countdown-line', (e) => /Noch \d+ Tag/.test(e.textContent)), 'Countdown-Zeile fehlt');
+    // 2.16: Zusage spätestens auf dem zweiten Bildschirm; „Später – erst zusagen“ holt sie auf den ersten
+    const yes = () => topOf(anna, 'main button', 'Ich bin dabei');
+    expect(await yes() < 2 * PHONE.height, `Zusage erst bei ${await yes()} px`);
+    expect(await anna.$$eval('.card-now p:not(.action-note)', (p) => p.length) === 1, 'Mehr als ein Schritt in „Was jetzt?“');
+    expect(await anna.$$eval('[data-nav="zugang"] .btn-primary', (b) => b.filter((x) => x.checkVisibility({ contentVisibilityAuto: true })).map((x) => x.textContent).join('|')) === 'Als Bild speichern', 'Zugang: nicht genau ein Hauptknopf');
     heights.antwort = await pageHeight(anna);
     await check(anna, 'vor-der-Antwort');
   });
 
+  await step('„Später – erst zusagen“: Zusage rückt nach vorn, der Zugang bleibt als offene Aufgabe stehen', async () => {
+    const ben = await newPage();
+    others.Ben = ben;
+    await ben.goto(`${srv.base}/${invites.Ben}`);
+    await waitText(ben, 'Hallo Ben!');
+    await clickText(ben, 'Einladung annehmen');
+    await waitCards(ben, 'Zugang sichern');
+    await clickText(ben, 'Später – erst zusagen');
+    await ben.waitForFunction(() => document.querySelectorAll('main .card')[1]?.textContent.includes('Bist du dabei?'), { polling: 100 });
+    const y = await topOf(ben, 'main button', 'Ich bin dabei');
+    expect(y < PHONE.height, `Zusage nach „Später“ bei ${y} px`);
+    expect((await ben.$eval('.next-step', (e) => e.textContent)).startsWith('Sag zu oder ab'), 'Nächster Schritt nach „Später“');
+    await check(ben, 'spaeter');
+    await clickText(ben, 'Ich bin dabei');
+    await waitCards(ben, 'Deine Antwort: dabei');
+    const c = await cards(ben);
+    expect(c[1] === 'Zugang sichern' && (await ben.$eval('.next-step', (e) => e.textContent)).startsWith('Sichere deinen Zugang'), `Nach der Zusage wird nicht an den Zugang erinnert: ${c.join(' / ')}`);
+    await clickText(ben, 'Erledigt, mein Zugang ist gesichert');
+    await ben.waitForFunction(() => document.querySelector('.next-step')?.textContent.startsWith('Trag deine Wünsche ein'), { polling: 100 });
+  });
+
   await step('Zusage: Rückmeldung dort, wo geantwortet wurde; Zeitleiste springt zu den Wünschen', async () => {
-    await clickText(anna, 'Erledigt, ich habe Link und Code gesichert');
+    await clickText(anna, 'Erledigt, mein Zugang ist gesichert');
     await waitCards(anna, 'Bist du dabei?');
     await clickAt(anna, 'Ich bin dabei', '[data-nav="zusage"]');
     await anna.waitForFunction(() => document.querySelector('.tl-next')?.dataset.step === 'wuensche', { polling: 100 });
@@ -243,16 +275,15 @@ try {
     await calm.close();
   });
 
-  // Ben und Cleo sagen zu, dann Auslosung
-  const others = {};
-  for (const n of ['Ben', 'Cleo']) {
+  // Cleo sagt zu (Ben schon oben), dann Auslosung
+  for (const n of ['Cleo']) {
     const p = await newPage();
     others[n] = p;
     await p.goto(`${srv.base}/${invites[n]}`);
     await waitText(p, `Hallo ${n}!`);
     await clickText(p, 'Einladung annehmen');
-    await waitCards(p, 'Zuerst: Zugang sichern');
-    await clickText(p, 'Erledigt, ich habe Link und Code gesichert');
+    await waitCards(p, 'Zugang sichern');
+    await clickText(p, 'Erledigt, mein Zugang ist gesichert');
     await waitCards(p, 'Bist du dabei?');
     await clickText(p, 'Ich bin dabei');
     await waitCards(p, 'Deine Antwort: dabei');
@@ -267,6 +298,9 @@ try {
     const shown = () => anna.$eval('.card-reveal', (x) => x.innerText);
     const closed = await shown();
     expect(closed.includes('Päckchen auspacken') && !/nachfragen|Wünsche|Ideen-Würfel|Betragslimit/i.test(closed), `Neben dem geschlossenen Päckchen steht schon mehr: ${closed}`);
+    const gift = await anna.$eval('.gift', (e) => Math.round(e.getBoundingClientRect().bottom + scrollY));
+    expect(gift < PHONE.height, `Päckchen endet erst bei ${gift} px`);
+    expect((await cards(anna))[0] === 'Dein Wichtel', 'Über dem geschlossenen Päckchen steht noch eine Karte');
     await check(anna, 'Paeckchen-zu');
     await anna.evaluate(() => document.querySelector('.gift').click());
     await anna.waitForSelector('.reveal-name');
@@ -275,7 +309,7 @@ try {
     await waitCards(anna, 'Anonym nachfragen');
     expect(/nachfragen/i.test(await shown()), 'Nach dem Neuladen ist die ausgepackte Karte wieder zu');
     const c = await cards(anna);
-    expect(c[0] === 'Was jetzt?' && c[1] === 'Dein Wichtel', `Reihenfolge nach der Ziehung: ${c.join(' / ')}`);
+    expect(c[0] === 'Was jetzt?' && c[1] === 'Dein Wichtel' && c[2] === 'Dein Weg', `Reihenfolge nach der Ziehung: ${c.join(' / ')}`);
     expect(c.includes('+Deine Wünsche') && c.includes('+Post von deinem Wichtel'), `Nicht eingeklappt: ${c.join(' / ')}`);
     const n = await next(anna);
     expect(n.step === 'geschenk', `Nach der Ziehung: ${JSON.stringify(n)}`);
@@ -285,12 +319,12 @@ try {
     await others.Ben.reload();
     await waitCards(others.Ben, 'Anonym nachfragen');
     const b = await cards(others.Ben);
-    expect(b[1] === 'Dein Wichtel' && b[2] === 'Deine Wünsche', `Fehlende Wünsche nicht oben: ${b.join(' / ')}`);
+    expect(b[0] === 'Dein Wichtel' && b[1] === 'Deine Wünsche', `Fehlende Wünsche nicht oben: ${b.join(' / ')}`);
   });
 
   await step('Geschenk-Häkchen: Rückmeldung am Häkchen, Zeitleiste rückt weiter', async () => {
     await anna.evaluate(() => { const x = document.querySelector('.gift-check input'); x.scrollIntoView({ block: 'center' }); x.click(); });
-    await noteAt(anna, 'Abgehakt.', 'Was jetzt?');
+    await noteAt(anna, 'Abgehakt.', 'Dein Wichtel');
     const n = await next(anna);
     expect(n.step === 'tag' && n.chip === 'Als Nächstes', `Nach dem Abhaken: ${JSON.stringify(n)}`);
   });

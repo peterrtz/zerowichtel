@@ -68,8 +68,8 @@ async function accept(page, url, name) {
   await page.goto(url);
   await waitText(page, `Hallo ${name}!`);
   await clickText(page, 'Einladung annehmen');
-  await waitText(page, 'Zuerst: Zugang sichern');
-  await clickText(page, 'Erledigt, ich habe Link und Code gesichert');
+  await waitText(page, 'Zugang sichern');
+  await clickText(page, 'Erledigt, mein Zugang ist gesichert');
   await waitText(page, 'Bist du dabei?');
   await clickText(page, 'Ich bin dabei');
   await waitText(page, 'Deine Antwort:');
@@ -183,7 +183,7 @@ try {
     const b = pages.Ben;
     await b.reload();
     await waitText(b, 'Dein Wichtel hat dir eine Frage gestellt.');
-    const first = await b.$eval('.next-steps li', (li) => li.textContent);
+    const first = await b.$eval('.next-step', (li) => li.textContent);
     if (!first.startsWith('Dein Wichtel hat dir eine Frage gestellt.')) problems.push(`Erster Schritt: ${first}`);
     const order = await cardOrder(b);
     const i = order.indexOf('Was jetzt?');
@@ -239,13 +239,13 @@ try {
     const other = await newPage();
     await other.goto(link);
     await waitText(other, 'Mein Zugang und Wiederherstellung');
-    if (await other.evaluate(() => document.body.textContent.includes('Zuerst: Zugang sichern'))) problems.push('Link von außen: fragt erneut nach „Zugang sichern“');
+    if (await other.evaluate(() => document.body.textContent.includes('mein Zugang ist gesichert'))) problems.push('Link von außen: fragt erneut nach „Zugang sichern“');
     const code = await pages.Cleo.evaluate(() => { [...document.querySelectorAll('details')].find((d) => d.querySelector('summary')?.textContent === 'Mein Zugang und Wiederherstellung').open = true; return document.querySelector('.recovery-code').textContent; });
     const tablet = await newPage();
     await tablet.goto(`${srv.base}/#wiederherstellen/${code.replace(/-/g, '')}`);
     await clickText(tablet, 'Wiederherstellen');
     await waitText(tablet, 'Zugang wiederhergestellt. Dein Wiederherstellungscode bleibt gültig');
-    if (await tablet.evaluate(() => document.body.textContent.includes('Zuerst: Zugang sichern') || document.body.textContent.includes('Einladung angenommen'))) problems.push('nach Wiederherstellung: falsche Hinweise');
+    if (await tablet.evaluate(() => document.body.textContent.includes('mein Zugang ist gesichert') || document.body.textContent.includes('Einladung angenommen'))) problems.push('nach Wiederherstellung: falsche Hinweise');
     await axe(tablet, 'Nach Wiederherstellung');
   });
 

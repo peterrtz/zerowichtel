@@ -1,9 +1,8 @@
-// 2.5: Team-Wichteln – Vorprüfung, Ziehung zwischen Teams, Teamliste, Team-Wunschzettel, „Was jetzt?“.
+// 2.5: Team-Wichteln – Vorprüfung, Ziehung zwischen Teams, Teamliste, Team-Wunschzettel.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { teamPrecheck, drawTeams, isSingleCycle } from '../../public/js/lib/draw.js';
 import { validateTeams, validateTeamWish } from '../../public/js/lib/model.js';
-import { nextSteps } from '../../public/js/views/person.js';
 
 const teams = [{ id: 'a', name: 'Einkauf', max: 2 }, { id: 'b', name: 'IT', max: null }, { id: 'c', name: 'Pflege', max: null }];
 const p = (id, team) => ({ id, name: id.toUpperCase(), team });
@@ -62,18 +61,4 @@ test('Team-Wunschzettel: keine Gesundheitsangaben, keine persönlichen Größen,
   assert.equal(w.team, true);
   assert.equal(w.by, 'Anna');
   assert.equal(w.items.length, 1);
-});
-
-test('„Was jetzt?“ bei Team-Wichteln', () => {
-  const DAY = 86400;
-  const now = 1_800_000_000;
-  const round = (o = {}) => ({ status: 'offen', mode: 'wichteln', rsvpDeadline: now + 5 * DAY, wishDeadline: now + 10 * DAY, eventDate: now + 20 * DAY, deleteAfter: now + 34 * DAY, ...o });
-  const me = (o = {}) => ({ rsvp: 'dabei', wishCt: null, assignmentCt: null, ...o });
-  let s = nextSteps({ round: round(), me: me(), confirmed: true, now, budget: 30, teams, myTeam: null });
-  assert.match(s.join('|'), /Wähl unten dein Team/);
-  assert.doesNotMatch(s.join('|'), /Trag deine Wünsche/, 'keine persönliche Wunschliste');
-  s = nextSteps({ round: round(), me: me(), confirmed: true, now, budget: 30, teams, myTeam: 'b' });
-  assert.doesNotMatch(s.join('|'), /Wähl unten/);
-  s = nextSteps({ round: round({ status: 'gezogen' }), me: me({ assignmentCt: 'x' }), confirmed: true, now, budget: 30, teams, myTeam: 'b' });
-  assert.match(s.join('|'), /welches Team ihr beschenkt/);
 });

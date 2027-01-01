@@ -136,6 +136,7 @@ try {
       await clickText(p, 'Mich eintragen');
       await waitText(p, 'Du bist eingetragen und dabei.');
       await waitText(p, 'Du hast noch kein Team gewählt.');
+      await clickText(p, 'Erledigt, mein Zugang ist gesichert');
       await waitText(p, 'Wähl unten dein Team');
       if (name === 'Cem') {
         const full = await p.evaluate(() => [...document.querySelectorAll('.team-choice label')].find((l) => l.textContent.includes('Einkauf')).querySelector('input').disabled);

@@ -1,4 +1,4 @@
-// 2.3: Übersetzungen, Tracking-Bereinigung, Ideen-Würfel, Zeitleiste, Checkliste, „Was jetzt?“, Wunsch-Steckbrief.
+// 2.3: Übersetzungen, Tracking-Bereinigung, Ideen-Würfel, Zeitleiste, Checkliste, Wunsch-Steckbrief.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { frontendKeys, serverKeys } from '../../bin/i18n-keys.mjs';
@@ -9,7 +9,6 @@ import { ideasFor, rollIdea, ADVENT, IDEAS } from '../../public/js/lib/ideas.js'
 import { validateWish, cleanProfile, PROFILE_FIELDS } from '../../public/js/lib/model.js';
 import { timelineSteps } from '../../public/js/views/common.js';
 import { organizerChecklist } from '../../public/js/views/admin.js';
-import { nextSteps } from '../../public/js/views/person.js';
 
 const DAY = 86400;
 const now = 1_800_000_000;
@@ -132,39 +131,6 @@ test('Checkliste der Organisator:in', () => {
   items = organizerChecklist({ round: drawn, participants: [p({ inDraw: true, drawSeen: true }), p({ inDraw: true, drawSeen: true }), p({ inDraw: true, drawSeen: false })], confirmed: true, selfDone: false, now });
   assert.deepEqual(items.map((i) => i.done), [true, true, true, true, true, true, false, false]);
   assert.equal(organizerChecklist({ round: round({ mode: 'schrott' }), participants: [], confirmed: true, selfDone: true, now }).length, 6);
-});
-
-test('„Was jetzt?“ für Teilnehmende', () => {
-  setLang('de');
-  const me = (o) => ({ rsvp: 'offen', wishCt: null, assignmentCt: null, ...o });
-  let s = nextSteps({ round: round(), me: me(), confirmed: false, now, budget: 30 });
-  assert.match(s[0], /Sichere deinen Zugang/);
-  assert.match(s[1], /Sag zu oder ab/);
-  s = nextSteps({ round: round(), me: me({ rsvp: 'dabei' }), confirmed: true, now, budget: 30 });
-  assert.match(s[0], /Trag deine Wünsche ein/);
-  s = nextSteps({ round: round({ status: 'gezogen' }), me: me({ rsvp: 'dabei', assignmentCt: 'x' }), confirmed: true, now: now + 11 * DAY, budget: 30 });
-  assert.match(s[0], /besorg ein Geschenk/);
-  s = nextSteps({ round: round({ status: 'gezogen' }), me: me({ rsvp: 'dabei', assignmentCt: 'x' }), confirmed: true, now: now + 21 * DAY, budget: 30 });
-  assert.match(s[0], /Rate, wer dein Wichtel war/);
-  s = nextSteps({ round: round(), me: me({ rsvp: 'raus' }), confirmed: true, now, budget: 30 });
-  assert.match(s[0], /diesmal raus/);
-});
-
-test('2.8: „Was jetzt?“ nach dem Abhaken', () => {
-  setLang('de');
-  const me = (o) => ({ rsvp: 'dabei', wishCt: 'w', assignmentCt: 'x', ...o });
-  const drawn = round({ status: 'gezogen' });
-  let s = nextSteps({ round: drawn, me: me(), confirmed: true, now: now + 2 * DAY, budget: 30, giftDone: true });
-  assert.match(s[0], /Alles erledigt/);
-  assert.match(s[1], /eigenen Wünsche kannst du noch/);
-  s = nextSteps({ round: drawn, me: me(), confirmed: true, now: now + 12 * DAY, budget: 30, giftDone: true });
-  assert.deepEqual(s.length, 1);
-  s = nextSteps({ round: drawn, me: me(), confirmed: true, now: now + 2 * DAY, budget: 30, giftDone: true, teams: [{ id: 't1' }] });
-  assert.match(s[1], /Team-Wunschzettel/);
-  s = nextSteps({ round: drawn, me: me(), confirmed: true, now: now + 21 * DAY, budget: 30, giftDone: true });
-  assert.match(s[0], /Rate, wer dein Wichtel war/, 'nach dem Wichteltag zählt der Haken nicht mehr');
-  s = nextSteps({ round: round({ mode: 'schrott' }), me: me({ assignmentCt: null }), confirmed: true, now, budget: 30, giftDone: true });
-  assert.match(s[0], /gefunden und verpackt/);
 });
 
 test('Gesundheitsangaben (Art. 9 DSGVO): nur mit Einwilligung, Anzeige und Widerruf', async () => {

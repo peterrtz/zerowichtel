@@ -79,8 +79,8 @@ try {
   await waitText(lena, 'Noch einmal würfeln', '#app');
   await shot(lena, 'einladung-regeln');
   await clickText(lena, 'Einladung annehmen');
-  await waitText(lena, 'Zuerst: Zugang sichern', '#app');
-  await clickText(lena, 'Erledigt, ich habe Link und Code gesichert');
+  await waitText(lena, 'Zugang sichern', '#app');
+  await clickText(lena, 'Erledigt, mein Zugang ist gesichert');
   await waitText(lena, 'Bist du dabei?', '#app');
   await clickText(lena, 'Ich bin dabei');
   await waitText(lena, 'Deine Antwort: dabei', '#app');

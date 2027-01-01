@@ -88,13 +88,13 @@ try {
   await paula.goto(link);
   await waitText(paula, 'Hallo Paula!');
   await clickText(paula, 'Einladung annehmen');
-  await waitText(paula, 'Zuerst: Zugang sichern');
+  await waitText(paula, 'Zugang sichern');
   await clickText(paula, 'An meine hinterlegte E-Mail-Adresse schicken');
   mails = await waitMails(3);
   if (!/#p\//.test(mails[2].text)) problems.push('Persönlicher Link fehlt in Mail');
   const ownLink = mails[2].text.match(/https?:\/\/\S+#p\/\S+/)[0];
   if (ownLink !== await paula.evaluate(() => location.href)) problems.push('Mail-Link entspricht nicht dem persönlichen Link');
-  await clickText(paula, 'Erledigt, ich habe Link und Code gesichert');
+  await clickText(paula, 'Erledigt, mein Zugang ist gesichert');
   await waitText(paula, 'Bist du dabei?');
   await clickText(paula, 'Ich bin dabei');
   await waitText(paula, 'Deine Antwort: dabei');
